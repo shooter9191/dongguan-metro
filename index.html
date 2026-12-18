@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087863"><title>轨道都市 · 东莞 · 城市运营</title>
+<link rel="stylesheet" href="game.css"><link rel="icon" href="metro.ico">
+<header>
+<div class="brand row"><div class="mark" data-i="train"></div><div><h1>轨道都市</h1><small>METRO CITY</small></div></div>
+<div class="row" id="stats">
+<div class="metric"><span data-i="wallet"></span><div><small>建设资金</small><b id="cash"></b><em>亿元</em></div></div>
+<div class="metric"><span data-i="people"></span><div><small>今日客流</small><b id="flow"></b><em>人次</em></div></div>
+<div class="metric" id="length"><span data-i="route"></span><div><small>运营里程</small><b id="km"></b><em>km</em></div></div>
+</div>
+<div><small id="day"></small><b id="clock"></b></div>
+<div class="row speed"><button id="pause" title="暂停或继续 · 空格"></button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="5">5×</button><button data-speed="30" title="快速模拟">30×</button></div>
+<button id="settings" title="游戏设置与重新开局" data-i="gear"></button>
+</header>
+<main>
+<canvas id="map" aria-label="东莞地铁建设地图"></canvas><canvas id="moving"></canvas>
+<button class="box" id="show" hidden data-i="list" title="展开线路面板"></button>
+<aside id="panel" class="box"><div id="scene"><svg viewBox="0 0 360 163" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#c6e9ed"/><stop offset=".86" stop-color="#fff2d2"/></linearGradient>
+<linearGradient id="rail" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#e6f0ef"/><stop offset="1" stop-color="#9ebec2"/></linearGradient>
+<pattern id="win" width="8" height="6" patternUnits="userSpaceOnUse"><rect width="5" height="4" fill="#558d99" opacity=".65"/></pattern>
+<g id="car"><rect width="89" height="32" rx="4" fill="url(#rail)"/><path fill="#157975" d="M0 21h89v5H0z"/><path fill="#1c3d50" d="M2 6H87V19H2z"/><path stroke="#bccfd1" stroke-width="2" d="M8 5v15M30 5v15M45 5v15M60 5v15M81 5v15"/><path stroke="#95adab" fill="none" d="M30 30V5H16V30M59 30V5H73V30"/><path fill="#758f9b" d="M16 0l4-4h28l5 4"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H360V163H0z"/>
+<circle cx="272" cy="48" r="29" fill="#ffbd77"/>
+<path fill="white" opacity=".85" d="M121 40q7-9 17-7 15-23 35-2 9-3 20 9zM273 47q12-10 21-7 21-23 37 0 14-2 22 7zM70 74q13-10 22-6 12-20 37 2l24 4Z"/>
+<path fill="#92c6c0" d="M0 100Q28 79 67 90L129 67 154 73 204 58 253 88Q296 61 305 70L348 53 360 57V134H0Z"/>
+<path fill="#72afb0" d="M97 105V82h12V74h21V64h11V49h12V87h11V41h6V37h8V85h7V62h14V40l9-7 8 6V81h12V60h14V81h13V67h20V55h11V47h9V86h24V66h16V110Z"/>
+<path fill="#478591" d="M128 98V77h17V65h12V84h19V57h9V52h11V90h19L221 27l9-14 9 15 4 55h8V72h10V55h9V88h7V78h24V39l14-4 3 51h12V70h40V110Z"/>
+<path fill="#d6eddf" d="M216 90l5-63 9-14-4 19-2 59M301 74V39l14-4-9 7v32"/>
+<path fill="url(#win)" d="M228 30h10v58h-10zM156 83h18v12h-18zM305 42h10v44h-10z"/>
+<path fill="#397d74" d="M0 91Q31 80 44 96Q65 66 101 93Q123 78 146 100H360V163H0Z"/>
+<path fill="#235965" d="M0 144L360 102v61H0Z"/>
+<g transform="matrix(1 -.099 0 1 -11 109)">
+<path fill="#173c4b" d="M0 9H306L323 36H0Z"/>
+<use href="#car"/><use href="#car" x="92"/><use href="#car" x="184"/>
+<path fill="url(#rail)" d="M276 31V5Q276 0 281 0H307Q324 0 339 23Q344 32 332 32Z"/>
+<path fill="#193e51" d="M279 6H304L311 19H279ZM309 4Q321 1 336 20H321Z"/>
+<path fill="#128679" d="M276 21H337L340 26H276Z"/>
+<path fill="#ffd279" d="M321 22h12v3h-12z"/><path stroke="#91a8ae" d="M288 5v15M298 5v15"/>
+<path fill="#c3d4ca" d="M0 36H380V41H0zM51 48H66V75H51zM213 48H229V86H213zM345 48H361V95H345z"/>
+<path fill="#769596" d="M0 41H380V49H0zM37 49h41L66 58H51zM199 49h44L229 58H213zM332 49h41L361 58H345z"/>
+</g>
+<path fill="#83b369" d="M0 154q14-12 26-3 13-9 24 3 19-9 42 9H0zM251 163q5-13 19-10 8-14 26-6 26-23 45-9 3-16 19-19v44Z"/>
+<path fill="#13655a" d="M280 163q13-12 21-7 9-16 29-5 7-14 16-8 8-12 14-10v30Z"/>
+<path fill="none" stroke="#38626d" stroke-width="1.6" d="M119 22q6-1 9 4 1-6 7-7M144 16q4-1 7 3 1-5 6-5"/>
+</svg>
+<div id="city"><strong>东莞市</strong><small>DONGGUAN</small></div></div><div id="content"></div></aside>
+<div class="box" id="mission"></div>
+<div class="row" id="tools"><button class="box" id="heat" title="切换客流需求热力图"><i data-i="heat"></i><span>客流热力</span></button><button class="box" id="help" title="玩法说明" data-i="help"></button></div>
+<div id="north">N<svg width="21" height="28" viewBox="0 0 21 28"><path fill="#213943" d="M10.5 0 21 28 10.5 21 0 28Z"/><path fill="#fff" d="M10.5 4 18 24 10.5 19Z"/></svg></div>
+<div id="scale"></div><div id="zoom"><button class="box" id="home" title="回到全线网" data-i="center"></button><div class="box"><button id="plus" title="放大" data-i="plus"></button><button id="minus" title="缩小" data-i="minus"></button></div></div>
+<div id="copyright"><a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> · <a href="https://openmaptiles.org" target="_blank">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank">ODbL</a></div>
+<div hidden id="notice" role="status"></div>
+</main><dialog class="box" id="dialog"></dialog>
+
+<script src="game.js"></script></html>
