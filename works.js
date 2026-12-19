@@ -130,5 +130,6 @@ function bank6(delta){
  const e=S.era
  if(delta+e.debt>FIN.credit||e.debt+delta<0||cash6()+delta<0&&delta<0)return
  e.debt+=delta;e.borrowed+=delta;S.money+=delta
+ if(e.restructured)e.restructured=Math.min(e.restructured,e.debt)
  save();update()
 }

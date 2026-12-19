@@ -29,7 +29,7 @@ const buildCost=(km,n)=>Math.round((km*FIN.km+n*FIN.station)*(1+FIN.inflation)**
 function share6(){
  const e=S.era,km=S.lines.reduce((n,l)=>n+lenOf(l),0)
  const propertyShare=e.property/Math.max(1,(S.last?.rev||0)+e.property)
- return Math.max(FIN.minShare,FIN.share-e.low*FIN.lowPenalty-propertyShare*TOD.shareCut-(e.strong?0:(year6()-FIN.baseYear)*FIN.decline+km*FIN.scale))
+ return Math.max(FIN.minShare,FIN.share-e.low*FIN.lowPenalty-propertyShare*TOD.shareCut-(e.aidUntil>e.month?RESCUE.cut:0)-(e.strong?0:(year6()-FIN.baseYear)*FIN.decline+km*FIN.scale))
 }
 function eraState(start,difficulty){
  return {start,difficulty,month:stamp(start),jobs:[],contracts:{},low:0,strong:false,debt:0,property:0,properties:{},auto:'off',spent:0,received:0,borrowed:0,railTrips:0,showPlan:true}
@@ -91,7 +91,7 @@ function closeMonth(){
  S.city.runCost=0
  const cover=opCost?rev/opCost:0,total=opCost?(rev+e.property)/opCost:0
  const sub=Math.max(0,opCost-rev-e.property)*FIN.relief
- const interest=e.debt*FIN.yuan*FIN.annual/FIN.months
+ const interest=loanCost(e.debt,rev+e.property+sub-opCost)
  const profit=rev+e.property+sub-opCost-interest
  S.money+=profit/FIN.yuan
  if(opCost){
@@ -109,7 +109,8 @@ function closeMonth(){
  S.last={period,days,board:S.stat.board,rail:e.railTrips,left:S.stat.left,peak:S.stat.maxLoad,rev,sub,opCost,cover,total,property:e.property,interest,profit,spent:e.spent,received:e.received,borrowed:e.borrowed,news,rating:S.city.rating}
  const events=monthEvents(news)
  Object.assign(S.last,{opening,locked:S.money-cash6(),balance:S.money,available:cash6(),propertySpent:e.propertySpent||0,auto:e.auto,decisions,events})
- Object.assign(e,{spent:0,propertySpent:0,received:0,borrowed:0,railTrips:0})
+ S.last.aid=e.aid||0
+ Object.assign(e,{spent:0,propertySpent:0,received:0,borrowed:0,railTrips:0,aid:0})
  for(const l of S.lines)demandCache.delete(l)
 }
 function advanceMonth(){

@@ -157,9 +157,10 @@ function place6(p,end,manual){
  planner();fit(pts);dirty=true
 }
 function bankButtons(){
- return '<div class="row">'+btn6('borrow6','贷款 10 亿')+btn6('repay6','还款 10 亿')+'</div><small>年息 4.8% · 本金 '+money6(S.era.debt)+' / '+FIN.credit+' 亿 · 每月付息，可随时还本</small>'
+ return pressurePanel()+'<div class="row">'+btn6('borrow6','贷款 10 亿')+btn6('repay6','还款 10 亿')+'</div><small>年息 4.8% · 本金 '+money6(S.era.debt)+' / '+FIN.credit+' 亿 · 每月付息，可随时还本</small>'
 }
 function bindBank(refresh){
+ if($('relief6'))$('relief6').onclick=()=>confirmRelief(refresh)
  for(const [id,delta] of [['borrow6',FIN.loanStep],['repay6',-FIN.loanStep]]){
   $(id).disabled=delta>0?S.era.debt>=FIN.credit:S.era.debt<-delta||cash6()<-delta
   $(id).onclick=()=>{bank6(delta);refresh()}
@@ -189,6 +190,7 @@ function ledger6(h=S.last,news=[...new Set([...(h?.news||[]),...(h?.events||[])]
  row6('高峰最满区段 / 日滞留',ratio6(h.peak)+' / '+nf(h.left)+' 人次')+
  row6('票价收入',fmtCash(h.rev))+row6('物业收入',fmtCash(h.property))+row6('运营成本',fmtCash(h.opCost))+
  row6('政府补差',fmtCash(h.sub))+row6('贷款利息',fmtCash(h.interest))+row6('经营现金净额',fmtCash(h.profit))+
+ (h.aid?row6('救助注资',money6(h.aid)):'')+
  row6('建设支出 / 专项到账',money6(h.spent)+' / '+money6(h.received))+
  (h.propertySpent?row6('其中站区物业投资',money6(h.propertySpent)):'')+row6('借还净额',money6(h.borrowed))+
  (h.locked==null?'':row6('月末账面资金',money6(h.balance))+row6('待合规工程抵扣',money6(h.locked))+row6('月末可用资金',money6(h.available)))+
