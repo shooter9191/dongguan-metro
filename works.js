@@ -1,0 +1,134 @@
+const span6=(a,b)=>dist(a,b)*UNIT
+const agreement=p=>S.era.contracts[p.id]
+const issued6=c=>c.paid.reduce((sum,x)=>sum+x.amount,0)
+const used6=c=>c.parts.reduce((sum,x)=>sum+x.amount,0)
+// 预拨款未被合规工程吸收的部分只能用于本项目，不能当作自由现金。
+const locked6=c=>c.done?0:Math.max(0,issued6(c)-used6(c)*c.rate)
+const cash6=()=>S.money-Object.values(S.era.contracts).reduce((sum,c)=>sum+locked6(c),0)
+const live6=()=>offers6.filter(p=>p.date<=S.era.month)
+function edgeExists(a,b){
+ return S.lines.some(l=>l.stops.some((id,i)=>i&&
+  ((near6(S.stops[id],a)&&near6(S.stops[l.stops[i-1]],b))||
+   (near6(S.stops[id],b)&&near6(S.stops[l.stops[i-1]],a)))))
+}
+function quote6(p){
+ const rate=share6(),met=assess6(p).ok
+ const weights=p.route.slice(1).map((b,i)=>{
+  const a=p.route[i]
+  if(met||edgeExists(a,b))return 0
+  const stations=[...(i?[]:[a]),b].filter(t=>!SID.some(id=>near6(S.stops[id],t))).length
+  return buildCost(span6(a,b),stations)
+ })
+ const budget=weights.reduce((s,v)=>s+v,0)
+ return {weights,budget,rate,cap:budget*rate,deadline:S.era.month+p.term-1,parts:[],paid:[]}
+}
+function sign6(p){
+ if(agreement(p)||!live6().includes(p)||p.major&&S.city.rating<FIN.majorRating)return
+ S.era.contracts[p.id]=quote6(p)
+ save()
+}
+function progress6(c){
+ if(!c.budget)return 1
+ return c.parts.reduce((s,x)=>s+x.weight*x.progress,0)/c.budget
+}
+// 每个参考区间仅核准一次。改线可跨越中间参考站，绕行多花的钱不计入核准预算。
+function approval6(p,pts,cost){
+ const c=agreement(p),indices=new Set()
+ if(!c||c.done||c.refused)return null
+ let last=-1
+ for(const pt of pts){
+  const k=p.route.findIndex(a=>near6(pt,a))
+  if(k<0)continue
+  if(last>=0)for(let j=Math.min(k,last);j<Math.max(k,last);j++){
+   if(c.weights[j]&&!c.parts.some(part=>part.indices.includes(j))&&!edgeExists(p.route[j],p.route[j+1]))indices.add(j)
+  }
+  last=k
+ }
+ const weight=[...indices].reduce((s,i)=>s+c.weights[i],0)
+ return weight?{indices:[...indices],weight,amount:Math.min(weight,cost),progress:0}:null
+}
+function record6(c,stage,amount){
+ if(c.paid.some(x=>x.stage===stage))return
+ c.paid.push({stage,amount,month:S.era.month})
+ S.money+=amount;S.era.received+=amount
+}
+const tail6=c=>c.late&&S.era.difficulty==='hard'?0:c.late&&S.era.difficulty==='normal'?FIN.lateCut:1
+function grant6(c,news){
+ if(!c.budget||!c.parts.length||c.done||!tail6(c))return
+ if(!c.paid.length)record6(c,'开工',c.cap*FIN.first)
+ if(progress6(c)>=FIN.half&&!c.paid.some(x=>x.stage==='进度')){
+  const amount=c.cap*FIN.middle
+  record6(c,'进度',amount);news.push('过半拨款 +'+money6(amount))
+ }
+}
+function claim6(p,news=[],persist=true){
+ const c=agreement(p)
+ if(!c||c.done||c.refused||!assess6(p).ok||c.parts.some(x=>x.progress<1))return false
+ grant6(c,news)
+ if(locked6(c)>1e-8)record6(c,'收回余额',-locked6(c))
+ const tail=Math.max(0,used6(c)*c.rate-issued6(c))*tail6(c)
+ if(used6(c))record6(c,'验收',tail)
+ c.done=true
+ news.push(p.name+' 已验收，尾款 '+money6(tail))
+ if(persist)save()
+ return true
+}
+function workQuote(e){
+ const {len,pts}=route(e.ids)
+ const cost=buildCost(len,Object.keys(e.newStops).length)
+ const p=offers6.find(p=>p.id===e.project),c=p&&agreement(p)
+ const part=p&&approval6(p,pts,cost)
+ const first=part&&!c.paid.length&&tail6(c)?c.cap*FIN.first:0
+ const available=cash6()+(part?Math.min(locked6(c),part.amount*c.rate):0)
+ const usable=part?Math.min(first,part.amount*c.rate):0
+ const tail=part?c.cap*(1-FIN.first-FIN.middle)*tail6(c):0
+ const duration=Math.max(1,Math.ceil(len/FIN.buildRate))
+ const conflict=S.era.jobs.some(j=>e.extend&&j.line===e.i||e.ids.some(id=>j.stations[id]))
+ return {cost,first,usable,available,tail,duration,part,c,p,conflict,gap:Math.max(0,cost-available-usable)}
+}
+function startWork(e){
+ const q=workQuote(e)
+ if(q.gap>0||q.conflict||e.ids.length<2)return false
+ const job={line:e.extend?e.i:null,color:e.color,prepend:e.prepend,ids:e.ids,stations:e.newStops,left:q.duration,months:q.duration,cost:q.cost}
+ if(q.part){
+  job.project=e.project;job.part=q.c.parts.push(q.part)-1
+  grant6(q.c,[])
+ }
+ S.money-=q.cost;S.era.spent+=q.cost;S.era.jobs.push(job)
+ save()
+ return true
+}
+function settleWorks(period){
+ const e=S.era,news=[]
+ let opened=false
+ for(const j of e.jobs){
+  j.left--
+  if(j.project)e.contracts[j.project].parts[j.part].progress=1-j.left/j.months
+  if(j.left)continue
+  Object.assign(S.stops,j.stations)
+  if(j.line===null)S.lines.push({color:j.color,stops:j.ids,headway:FIN.service,cars:FIN.cars})
+  else joinExtension({i:j.line,prepend:j.prepend,added:j.ids.slice(1)})
+  opened=true
+  news.push(S.stops[j.ids[0]].name+' — '+S.stops[j.ids.at(-1)].name+' 已通车')
+ }
+ e.jobs=e.jobs.filter(j=>j.left)
+ if(opened)rebuild(false)
+ for(const p of live6()){
+  const c=agreement(p)
+  if(!c||c.done||c.refused)continue
+  grant6(c,news)
+  if(period<c.deadline||c.late)continue
+  if(claim6(p,news,false))continue
+  c.late=true
+  if(e.difficulty==='normal')S.city.rating=Math.max(0,S.city.rating-FIN.lateRating)
+  if(e.difficulty==='hard'&&locked6(c))record6(c,'收回余额',-locked6(c))
+  news.push(p.name+' 已延期 · '+lateRules[e.difficulty])
+ }
+ return news
+}
+function bank6(delta){
+ const e=S.era
+ if(delta+e.debt>FIN.credit||e.debt+delta<0||cash6()+delta<0&&delta<0)return
+ e.debt+=delta;e.borrowed+=delta;S.money+=delta
+ save();update()
+}

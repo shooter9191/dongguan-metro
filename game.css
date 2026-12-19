@@ -177,3 +177,25 @@ dialog:has(.poster)::backdrop{background:#0c304571;backdrop-filter:blur(4px)}
  .poster{width:48%}.poster h1{font-size:24px}.modes{width:52%;padding:8px}
  .mode{padding:6px}.mode b{font-size:14px}.mode small{font-size:11px}
 }
+.eraStart{background:#e3f4ef;border-radius:14px;color:#075749}
+.eraStart>b{color:white;background:#087963;padding:6px;border-radius:9px}
+.dash6,.card6{display:grid;gap:9px;padding:13px;background:#f0f6f5;border-radius:14px;min-width:0}
+.dash6{color:#fff;background:linear-gradient(125deg,#105254,#087865);font-variant-numeric:tabular-nums}
+.dash6 .primary{background:#ffda85;color:#433616}
+.dash6 small{color:#dcfff6}
+.dash6 button{font-size:13px;min-width:0;white-space:normal;padding:9px 6px}
+.card6{margin:12px 0;border:1px solid #dcece6}
+.card6 p,.dash6 h2{margin:0}
+.card6 summary{color:#176a66;cursor:pointer}
+.card6 .result6,.result6{background:#d9ede8;color:#0d534c;padding:7px 10px;border-radius:8px}
+.item6{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:13px;line-height:2}
+.item6 b{text-align:right;color:#135756;font-variant-numeric:tabular-nums}
+#level6,#period6,.card6 select{width:100%;min-width:0;max-width:100%;margin:5px 0}
+#dialog:has(.card6),#dialog:has(#monthSummary){width:min(490px,94vw);max-height:89dvh;overflow:auto;overflow-wrap:anywhere}
+#unsaved{position:fixed;top:80px;right:12px;z-index:99;background:#9a3520;color:white;padding:10px;border-radius:10px}
+@media(max-width:600px){
+ #dialog:has(.card6),#dialog:has(#monthSummary){padding:15px}
+ .dash6{gap:6px;padding:9px}
+ .dash6 button{font-size:12px}
+ #content:has(.dash6){gap:6px}
+}

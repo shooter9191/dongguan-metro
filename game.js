@@ -43,8 +43,8 @@ const zy=k=>(Math.floor(k/ZW)+.5)*ZC
 /* ================= 造价 / 运营参数 ================= */
 const COST_KM=6,COST_ST=2,COST_EXIT=.8
 const FARE_BASE=2,FARE_FREE=3,FARE_STEP=3,FARE_MAX=9
-const COST_CARKM=26,COST_ST_DAY=2.2e4,SUBSIDY=.8
-const GRANT=.5
+const COST_CARKM=FIN.carKm,COST_ST_DAY=FIN.stationDay,SUBSIDY=.8
+const GRANT=0
 const RUN_SPEED=45,DWELL=.6,TRANSFER=3.5
 const CARS_CAP=240
 const OP_MIN=1080
@@ -380,6 +380,15 @@ function buildNet(){
     }
     STT[a*NS+b]=best;DSTART[a*NS+b]=bu;DEND[a*NS+b]=bv
   }
+  refreshWait()
+  for(const l of S.lines){
+    const n=Math.max(0,l.stops.length-1)
+    l.ring=l.ring||[]
+    for(let s=l.ring.length;s<n;s++)l.ring.push([new Float32Array(60),new Float32Array(60)])
+  }
+  computeSegLoad()
+}
+function refreshWait(){
   WAITBY=new Array(NS).fill(6)
   for(let a=0;a<NS;a++){
     const sid=SID[a]
@@ -387,12 +396,6 @@ function buildNet(){
     for(const l of S.lines) if(l.stops.includes(sid)){sum+=l.headway/60;c++}
     if(c) WAITBY[a]=clamp(sum/c/2,1,8)
   }
-  for(const l of S.lines){
-    const n=Math.max(0,l.stops.length-1)
-    l.ring=l.ring||[]
-    for(let s=l.ring.length;s<n;s++) l.ring.push([new Float32Array(60),new Float32Array(60)])
-  }
-  computeSegLoad()
 }
 
 function pathOf(ia,ib){
@@ -425,7 +428,7 @@ function pathOf(ia,ib){
 }
 
 function fareOf(km){
-  const base=Math.min(FARE_MAX,FARE_BASE+Math.max(0,Math.ceil((km-FARE_FREE)/FARE_STEP)))
+  const base=Math.min(FARE_MAX,FARE_BASE+Math.max(0,Math.ceil((km-FARE_FREE)/(S.era?FIN.fareStep:FARE_STEP))))
   return Math.round(base*S.city.fare*10)/10
 }
 
@@ -489,6 +492,11 @@ function simMinute(){
   const slot=S.minute%60
   for(const l of S.lines)for(const pair of l.ring)for(const dir of pair)dir[slot]=0
   if(!S.lines.length||!n){computeSegLoad();return}
+  if(S.era){
+    eraMinute(t,slot);computeSegLoad()
+    S.stat.maxLoad=Math.max(S.stat.maxLoad,maxLoad())
+    return
+  }
   cityMinute(t,slot)
   specialDemand(slot)
   for(let k=0;k<n;k++){
@@ -592,6 +600,8 @@ function assets(){
   return a
 }
 function dayEnd(){
+  if(S.era)closeMonth()
+  else{
   const {carKm,opCost,grant}=accounts()
   const stn=SID.length
   const rev=S.stat.rev
@@ -601,6 +611,7 @@ function dayEnd(){
   S.money+=(rev+sub-opCost)/1e8+grant
   S.last={board:S.stat.board,rev,sub,opCost,dep,profit,carKm,stn,left:S.stat.left,maxLoad:S.stat.maxLoad,transfer:S.stat.transfer,ride:S.stat.ride}
   Object.assign(S.last,{grant,rating:S.city.rating,dispatch:S.city.dispatch})
+  }
   Object.assign(S.city,{carKm:0,stationCost:0,dispatch:0,incident:null,request:null})
   S.city.perLine=[]
   S.hist.push(S.last)
@@ -629,10 +640,10 @@ function toast(t){
 function save(){
   if(!SAVEKEY||!saving||!S)return
   try{
-    const slim={v:5,city:S.city,career:!!S.career,stage:S.stage,served:S.served,stat:S.stat,money:S.money,minute:S.minute,day:S.day,free:S.free,hist:S.hist,last:S.last,
-      stops:S.stops,lines:S.lines.map(l=>({name:l.name,color:l.color,stops:l.stops,headway:l.headway,cars:l.cars,ring:l.ring?.map(pair=>pair.map(dir=>Array.from(dir)))}))}
+    const slim={v:S.era?6:5,era:S.era,city:S.city,career:!!S.career,stage:S.stage,served:S.served,stat:S.stat,money:S.money,minute:S.minute,day:S.day,free:S.free,hist:S.hist,last:S.last,
+      stops:S.stops,lines:S.lines.map(l=>({name:l.name,color:l.color,stops:l.stops,headway:l.headway,cars:l.cars,carry:l.carry,ring:l.ring?.map(pair=>pair.map(dir=>Array.from(dir)))}))}
     localStorage.setItem(SAVEKEY,JSON.stringify(slim))
-  }catch(e){saving=false;toast('浏览器禁用了存档，本次进度仅在当前页面保留')}
+  }catch(e){saving=false;$('unsaved').hidden=false;toast('浏览器禁用了存档，本次进度仅在当前页面保留')}
 }
 
 function addStation(x,y,name){
@@ -651,14 +662,16 @@ function defaultExits(p){
   return a
 }
 
-function rebuild(){
+function rebuild(persist=true){
+  if(S.era)for(const l of S.lines)demandCache.delete(l)
   buildNet()
   link=routeCheck()
   if(link)link.extra=requirement()
   covByCell=buildCover()
   buildCovList()
   buildAccess()
-  save();dirty=baseDirty=true
+  if(persist)save()
+  dirty=baseDirty=true
 }
 
 function fresh(preset){
@@ -708,7 +721,8 @@ function coverStats(sid){
 }
 
 /* ================= 面板基件 ================= */
-const badge=(i,c)=>'<span class="badge" style="--c:'+(c||S.lines[i].color)+'">'+(i+1)+'</span>'
+const lineNumber=i=>S.era?.start===2017&&i<2?2-i:i+1
+const badge=(i,c)=>'<span class="badge" style="--c:'+(c||S.lines[i].color)+'">'+lineNumber(i)+'</span>'
 const button=(id,txt,cls)=>'<button id="'+id+'" class="'+(cls||'secondary')+'">'+txt+'</button>'
 const stat=(label,value)=>'<div><small class="dim">'+label+'</small><b>'+value+'</b></div>'
 const money=x=>x>=100?x.toFixed(0):x.toFixed(1)
@@ -744,12 +758,13 @@ function list(){
       '<span class="tag" id="ld'+i+'" style="color:'+col+'">'+pct(ml)+'%</span></button>'
   }).join('')
   content('运营线路 <span class="dim">　'+S.lines.length+' 条</span>',
-    taskPanel()+(rows?'<div class="scroll">'+rows+'</div>':chapter()?'':'<p>依次点选两座车站即可通车。</p>')+
-    '<div class="row">'+button('build',icon('plus')+' 新建线路','primary grow')+button('rep',icon('cup')+' 日报','secondary')+'</div>',false)
+    (S.era?panel6():taskPanel())+(rows?'<div class="scroll">'+rows+'</div>':chapter()||S.era?'':'<p>依次点选两座车站即可通车。</p>')+
+    '<div class="row">'+button('build',icon('plus')+' 新建线路','primary grow')+button('rep',S.era?'月报':icon('cup')+' 日报','secondary')+'</div>',false)
   document.querySelectorAll('.line').forEach((e,i)=>e.onclick=()=>details(i))
   taskEvents()
   $('build').onclick=()=>build(null)
   $('rep').onclick=()=>operations('ledger')
+  if(S.era)bind6()
   $('mission').hidden=true
 }
 
@@ -774,12 +789,17 @@ function details(i){
     '<div class="row"><label class="grow"><small class="dim">发车间隔</small><select id="hw">'+
       [120,180,240,300,360,420,600].map(v=>'<option value="'+v+'"'+(v===l.headway?' selected':'')+'>'+(v/60)+' 分钟</option>').join('')+
     '</select></label><label class="grow"><small class="dim">编组</small><select id="cars">'+
-      [4,6,8].map(v=>'<option value="'+v+'"'+(v===l.cars?' selected':'')+'>'+v+' 节</option>').join('')+
+      (S.era?[3,4,6,8]:[4,6,8]).map(v=>'<option value="'+v+'"'+(v===l.cars?' selected':'')+'>'+v+' 节</option>').join('')+
     '</select></label></div>'+
     '<div class="scroll">'+stopsHtml+'</div>'+
     '<div class="row">'+button('ext',icon('plus')+' 延伸','secondary grow')+button('line2rep',icon('cup')+' 本线日报','secondary grow')+'</div>')
-  $('hw').onchange=e=>{l.headway=+e.target.value;rebuild();details(i)}
-  $('cars').onchange=e=>{l.cars=+e.target.value;rebuild();details(i)}
+  function retime(){
+    refreshWait();computeSegLoad();link=routeCheck()
+    if(link)link.extra=requirement()
+    save();dirty=true;details(i)
+  }
+  $('hw').onchange=e=>{l.headway=+e.target.value;retime()}
+  $('cars').onchange=e=>{l.cars=+e.target.value;retime()}
   $('editLine').title='修改线路名称和颜色'
   $('editLine').onclick=()=>editLine(i)
   $('ext').onclick=()=>build(i)
@@ -1028,7 +1048,7 @@ function station(id,tab='ops'){
    }).join('')+'</div>'+button('addexit',icon('plus')+' 增设出入口 · 0.8 亿','primary')
  }else{
   body=projects.map(q=>{
-   const done=p[q.key],locked=q.key==='transfer'&&via.length<2,lack=!S.free&&S.money<q.cost
+   const done=p[q.key],locked=q.key==='transfer'&&via.length<2,lack=!S.free&&spendable()<q.cost
    const level=facilityLevel[q.key],future=S.career&&S.stage<level
    return '<div class="project"><div class="row between"><h3>'+q.title+'</h3><span class="dim">'+q.cost+' 亿</span></div><p>'+q.desc+'</p><button data-project="'+q.key+'" '+(done||future||locked||lack?'disabled':'')+' class="full secondary">'+(done?'已建成':future?'完成第 '+level+' 章解锁':locked?'换乘站可建':lack?'资金不足':'查看改造方案')+'</button></div>'
   }).join('')
@@ -1059,8 +1079,9 @@ function station(id,tab='ops'){
   const q=projects.find(t=>t.key===b.dataset.project)
   modal(q.title,'<p>'+esc(p.name)+' · '+q.desc+'</p><p>建设费用 '+q.cost+' 亿元'+(S.free?'，无限资金模式免扣款。':'，建成后剩余 '+(S.money-q.cost).toFixed(1)+' 亿元。')+'</p>'+button('confirmProject','确认改造','primary'))
   $('confirmProject').onclick=()=>{
-   if(p[q.key]||!S.free&&S.money<q.cost)return
+   if(p[q.key]||!S.free&&spendable()<q.cost)return
    p[q.key]=true;if(!S.free)S.money-=q.cost
+   if(S.era)S.era.spent+=q.cost
    dlg.close();rebuild();station(id,tab);toast(q.title+'已完成')
   }
  })
@@ -1073,15 +1094,16 @@ function cancelExitPreview(){
 function startExit(id){
  const p=S.stops[id]
  if(p.exits.length>=26)return toast('每站最多设置 26 个出入口')
- if(!S.free&&S.money<COST_EXIT)return toast('资金不足')
+ if(!S.free&&spendable()<COST_EXIT)return toast('资金不足')
  exitMode=id;exitPoint=null;extraCells=[]
  content('试放出入口','<p>点击橙圈内的位置，可反复调整。橙色区域表示新增步行覆盖。</p><div id="gain" class="summary">选择位置后计算新增覆盖</div>'+button('acceptExit','确认建设 · 0.8 亿','primary'))
  $('back').onclick=()=>{cancelExitPreview();station(id,'entrances')}
  $('acceptExit').disabled=true
  $('acceptExit').onclick=()=>{
   if(!exitPoint)return
-  if(!S.free&&S.money<COST_EXIT)return toast('资金不足')
+  if(!S.free&&spendable()<COST_EXIT)return toast('资金不足')
   p.exits.push(exitPoint);if(!S.free)S.money-=COST_EXIT
+  if(S.era)S.era.spent+=COST_EXIT
   cancelExitPreview();rebuild();station(id,'entrances');toast('出入口已开通')
  }
  z=small?.65:1.04;focusPoint(p)
@@ -1113,7 +1135,7 @@ function nextColor(){
  }
  return COLORS[0]
 }
-function lineTitle(i){return S.lines[i]?.name||i+1+' 号线'}
+function lineTitle(i){return S.lines[i]?.name||lineNumber(i)+' 号线'}
 function palette(color){
  return '<div class="palette">'+COLORS.map(c=>'<button class="dot" title="'+c+'" aria-label="选择 '+c+'" style="--c:'+c+'"></button>').join('')+'</div>'+
  '<label class="row colorRow"><input type="color" id="customColor" value="'+color+'"><b>自定义颜色</b><small class="grow" id="colorInfo"></small></label>'
@@ -1370,7 +1392,7 @@ function loadState(data){
 }
 function enter(career,data){
  dlg.close()
- SAVEKEY=slot(career);saving=true
+ SAVEKEY=slot(career);saving=true;$('unsaved').hidden=true
  if(data)loadState(data)
  else if(career){
   S={...blankState(),career:true,stage:0,served:0,money:55,minute:450}
@@ -1383,12 +1405,13 @@ function menu(){
  if(SAVEKEY)save()
  const campaign=storageGet(slot(true)),sandbox=storageGet(slot(false))
  const svg=$('scene').querySelector('svg').outerHTML.replaceAll('id="','id="hero').replaceAll('url(#','url(#hero').replaceAll('href="#','href="#hero')
- dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　05</small><h1>轨道都市</h1><b>东莞 · 城市运营</b></div></div>'+
- '<div class="modes">'+(campaign?button('resume','继续挑战　·　'+(stages[campaign.stage]?.title||'全城贯通'),'primary'):'')+
+ dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　06</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
+ '<div class="modes"><button class="mode eraStart" id="era"><b>06</b><span class="grow"><b>年代经营</b><small>2015 从零建设　/　2017 接手 2 号线</small></span>'+icon('next')+'</button>'+(campaign?button('resume','继续挑战　·　'+(stages[campaign.stage]?.title||'全城贯通'),'primary'):'')+
  '<button class="mode" id="career">'+icon('cup')+'<span class="grow"><b>新建城市挑战</b><small>从南城出发，完成 8 章通勤任务，解锁镇街与设施</small></span>'+icon('next')+'</button>'+
  '<button class="mode" id="sandbox">'+icon('route')+'<span class="grow"><b>'+(sandbox?'继续':'进入')+'自由沙盒</b><small>全图开放，可用示范线、空白开局及无限资金</small></span>'+icon('next')+'</button>'+
- '<p>两个模式分别自动存档　·　'+(small?'双指缩放，单指拖动':'空格暂停，滚轮缩放')+'</p></div>'
+ '<p>各模式与年代分别自动存档　·　'+(small?'双指缩放，单指拖动':'空格暂停，滚轮缩放')+'</p></div>'
  if(!dlg.open)dlg.showModal()
+ $('era').onclick=chooseEra
  $('career').onclick=()=>{
   if(!campaign)return enter(true)
   modal('重新开始挑战？','<p>现有挑战存档会被替换，自由沙盒不受影响。</p>'+button('restart','确认重新开始','primary'))
@@ -1399,7 +1422,7 @@ function menu(){
 }
 function gameSettings(){
  const ck=S.career&&chapter()&&storageGet('dgmetro5-check')
- if(S.career){
+ if(S.career||S.era){
   $('free').parentNode.remove()
   $('blank').parentNode.remove()
  }
@@ -1419,6 +1442,7 @@ async function mapData(name){
   if(!r.ok)throw Error('地图下载失败，请刷新重试')
   bytes=new Uint8Array(await r.arrayBuffer())
  }
+ $('notice').textContent='正在解压地图与用地…'
  const blob=new Blob([bytes])
  return bytes[0]===31?new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).json():JSON.parse(await blob.text())
 }
@@ -1452,7 +1476,7 @@ function cityMinute(t,slot){
  for(const l of S.lines)for(const id of l.stops)stations.set(id,(stations.get(id)||0)+1)
  c.stationCost+=SID.length*COST_ST_DAY/OP_MIN
  S.lines.forEach((l,i)=>{
-  const km=120/l.headway*lenOf(l)*l.cars/6
+  const km=120/l.headway*lenOf(l)*l.cars
   c.carKm+=km
   lineAccount(i).cost+=km*COST_CARKM+l.stops.reduce((s,id)=>s+COST_ST_DAY/OP_MIN/stations.get(id),0)
  })
@@ -1538,6 +1562,7 @@ function cityFeed(){
  return html||'<p class="advice">暂时没有待办。运营后会收到沿线居民的来信，活动散场或天气变化也会带来额外客流。</p>'
 }
 function operations(tab='news'){
+ if(S.era)return ledger6()
  const c=S.city,a=accounts()
  let body='<div class="summary">'+stat('城市口碑',c.rating+' / 100')+stat('今日票款',fmtCash(S.stat.rev))+stat('运营净额',fmtCash(a.net))+'</div>'+
  '<div class="switch">'+[['news','城市动态'],['fares','票价'],['ledger','收支']].map(([id,t])=>'<button class="'+(tab===id?'chosen':'')+'" data-tab="'+id+'">'+t+'</button>').join('')+'</div>'
@@ -1546,7 +1571,7 @@ function operations(tab='news'){
  [[.8,'通勤优惠','吸引更多乘客，每运营一小时口碑 +1'],[1,'标准票价','按距离计价，3 公里内 2 元'],[1.25,'高价运营','单次收入增加，每运营一小时口碑 −2']].map(([f,n,t])=>'<button class="tariff '+(c.fare===f?'selected':'')+'" data-fare="'+f+'"><span class="grow"><b>'+n+'</b><small>'+t+'</small></span><strong>'+Math.round(f*100)+'%</strong></button>').join('')+
  '<div class="summary">'+[3,10,24].map(d=>stat(d+' 公里',fareOf(d).toFixed(2)+' 元')).join('')+'</div><p>乘客会比较票价、行程耗时和城市口碑，决定是否乘车。高峰折扣也可能加剧拥挤。</p>'
  if(tab==='ledger')body+='<h3>今日累计 · 万元</h3>'+[['票款',S.stat.rev],['客运补贴',a.subsidy],['列车运行',-a.carKm*COST_CARKM],['车站维护',-c.stationCost],['临时加班车',-c.dispatch],['运营净额',a.net]].map(([n,v])=>'<div class="ledger"><span>'+n+'</span><b class="'+(v<0?'danger':'')+'">'+(v>0?'+':'')+(v/1e4).toFixed(2)+'</b></div>').join('')+
- '<p>午夜按运营净额结算，并按口碑发放建设拨款。当前预计拨款 '+(a.grant*10000).toFixed(0)+' 万元。建设支出在施工时直接扣除。</p>'+button('history','查看昨日结算与 30 天走势','secondary full')
+ '<p>午夜按运营净额结算，不发放固定日拨款。建设支出在施工时直接扣除。</p>'+button('history','查看昨日结算与 30 天走势','secondary full')
  modal('运营中心',body+'<p class="dim">查看期间时间暂停。关闭后按原速度继续。</p>')
  for(const b of dlg.querySelectorAll('[data-tab]'))b.onclick=()=>operations(b.dataset.tab)
  for(const b of dlg.querySelectorAll('[data-fare]'))b.onclick=()=>{c.fare=+b.dataset.fare;save();operations('fares')}
@@ -1571,7 +1596,7 @@ function bindCity(){
 function fitPhone(pts,isTask){
  const minX=Math.min(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y))
  const dx=Math.max(...pts.map(p=>p.x))-minX,dy=Math.max(...pts.map(p=>p.y))-minY
- const left=45,right=74,top=105,bottom=Math.min(h*.45,358)+36
+ const left=45,right=74,top=105,bottom=S.era?Math.min(h*.44,345)+15:Math.min(h*.45,358)+36
  z=Math.min(isTask?.32:.2,(w-left-right)/(dx+500),Math.max(80,h-top-bottom)/(dy+500))
  cx=minX+dx/2+(right-left)/2/z;cy=minY+dy/2+(bottom-top)/2/z
  clampView()
@@ -1592,21 +1617,22 @@ function planner(){
   if(!e)return
   if(e.extend)selectEnd(e)
   const r=route(e.ids),n=e.ids.length
-  e.cost=Math.round((r.len*COST_KM+Object.keys(e.newStops).length*COST_ST)*10)/10
+  e.cost=S.era?buildCost(r.len,Object.keys(e.newStops).length):Math.round((r.len*COST_KM+Object.keys(e.newStops).length*COST_ST)*10)/10
   const last=r.pts[r.pts.length-1]
-  const lack=!S.free&&e.cost>S.money
+  const lack=!S.era&&!S.free&&e.cost>S.money
   const tips=!n?'点击地图放置起点，点已有车站可直接换乘。':n===1?'再点一处添加下一站，两站即可通车。':'继续加站，或确认开通。'
-  content((e.extend?'延伸 ':'新建 ')+(e.i+1)+' 号线',
+  content((e.extend?'延伸 ':'新建 ')+lineNumber(e.i)+' 号线',
     (e.extend?endSwitch(e):palette(e.color))+
-    '<p>'+(e.extend?(n>1?'继续加站，或确认延伸。':'在地图上点选第一座新站。'):tips)+'</p>'+
+    '<p>'+(S.era?'选站后预览预算，开工后按月施工。':e.extend?(n>1?'继续加站，或确认延伸。':'在地图上点选第一座新站。'):tips)+'</p>'+
     '<div class="summary">'+stat('站点',n)+stat('长度 km',r.len.toFixed(1))+stat('造价 亿',e.cost.toFixed(1))+'</div>'+
     (last?'<div class="row between"><b>'+esc(last.name)+'</b><span class="dim">人口覆盖 '+shortNum(projectedCoverage(last).pop)+'</span></div>':'')+
-    '<div class="row">'+button('undo',icon('undo')+' 撤销','secondary')+button('open',lack?'资金不足':'开通运营','primary grow')+'</div>')
+    '<div class="row">'+button('undo',icon('undo')+' 撤销','secondary')+button('open',S.era?'预览开工':lack?'资金不足':'开通运营','primary grow')+'</div>')
   $('undo').disabled=e.extend?!e.added.length:!n
   $('undo').onclick=undo
   $('open').disabled=n<2||lack
   $('open').onclick=()=>{
     if(n<2)return
+    if(S.era)return preview6(e)
     if(!S.free&&e.cost>S.money)return
     Object.assign(S.stops,e.newStops)
     if(e.extend)joinExtension(e)
@@ -1715,13 +1741,18 @@ function settings(){
   $('landv').onchange=()=>$('legendBtn').click()
   $('landkey').onclick=legend
   gameSettings()
-  if(S.career)return
+  if(S.career||S.era)return
   for(const id of ['blank','preset'])$(id).onclick=()=>{
     modal('确认重新开局？','<p>当前进度会被覆盖。</p>'+button('yes','确认重新开局','primary'))
     $('yes').onclick=()=>{const f=S.free;dlg.close();fresh(id==='preset');S.free=f;pace(1);list();home()}
   }
 }
 function help(){
+  if(S.era)return modal('年代经营怎么玩',
+    '<p><b>先签约，再建设</b><br>打开政府项目。选本期终点，按推荐布站或自选走向，预览并确认开工。自行新建的线路可用于验收，无法追领补助。</p>'+
+    '<p><b>按月推进</b><br>开局暂停，点击播放或直接推进至下一段完工。分段通车后回到原项目继续施工。施工中的橙色虚线暂不载客。</p>'+
+    '<p><b>看收支和客流</b><br>在月报调整票价或贷款。点击线路调整车厢数和发车间隔。点击车站加建接驳场或快速闸机，吸引更多乘客。</p>'+
+    '<p>本期合规支出未用完的专项款只能抵扣同一项目。验收时收回剩余专项款。贷款按月付息。</p>')
   modal('怎么玩',
     '<p><b>城市挑战</b><br>在亮色区域建设。让三个目标圈各有一座车站，并让 A 经 B 到 C 的用时达标。通勤客会在运营时间自动乘车，可用 30× 加速。点击奖励开放下一片区。预算不足时从设置重试本章。</p>'+
     '<p>点地图查看 500 至 1200 米范围内的模拟人口、岗位与步行覆盖。放大后可见道路、建筑和设施，标注完整度因地区而异。选中车站可预览新出入口，或改造站内设施。</p>'+
@@ -1870,6 +1901,7 @@ function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0)
 
   drawZones();drawStudy()
+  if(S.era)draw6()
   const segs=S.lines.map(l=>({pts:l.stops.map(id=>S.stops[id]),color:l.color}))
   segs.forEach((l,i)=>{ctx.globalAlpha=active!==null&&active!==i?.3:1;linePath(ctx,l)})
   ctx.globalAlpha=1
@@ -2137,14 +2169,15 @@ map.onpointerleave=()=>{mouse=null;const el=$('probe');if(el)el.style.display='n
 map.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.offsetX,e.offsetY)}
 
 /* ================= 顶栏 ================= */
+function spendable(){return S.era?cash6():S.money}
 function update(){
   if(!S)return
-  $('cash').textContent=S.free?'∞':S.money.toFixed(1)
+  $('cash').textContent=S.free?'∞':spendable().toFixed(1)
   $('flow').textContent=nf(S.stat.board);livePanel();finishButton();updateCity()
   $('km').textContent=S.lines.reduce((a,l)=>a+lenOf(l),0).toFixed(1)
   const t=S.minute%1440
   $('clock').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')
-  $('day').textContent='第 '+S.day+' 天'
+  $('day').textContent=S.era?date6():'第 '+S.day+' 天'
   if($('loadv'))$('loadv').textContent=pct(maxLoad())
   S.lines.forEach((l,i)=>{
     const e=$('ld'+i);if(!e)return
@@ -2152,8 +2185,8 @@ function update(){
     e.textContent=pct(ml)+'%'
     e.style.color=ml>1?'#c8342c':ml>.85?'#c08121':'#13826f'
   })
-  $('cash').style.color=S.money<0?'#c8342c':''
-  if(editing&&$('open')){
+  $('cash').style.color=spendable()<0?'#c8342c':''
+  if(!S.era&&editing&&$('open')){
     const lack=!S.free&&editing.cost>S.money
     $('open').disabled=editing.ids.length<2||lack
     $('open').textContent=lack?'资金不足':'开通运营'
@@ -2171,7 +2204,8 @@ function tick(){
   if(S.minute%1440===0){
     S.day++
     dayEnd()
-    toast('第 '+S.day+' 天 · 昨日客运 '+shortNum(S.last.board)+' 人次 · 运营盈亏 '+((S.last.rev+S.last.sub-S.last.opCost)/1e4).toFixed(0)+' 万元')
+    if(S.era){if(!editing&&!pick&&active===null&&!area)list();save();toast(S.last.news.join(' · ')||date6()+' · 月报已更新')}
+    else toast('第 '+S.day+' 天 · 昨日客运 '+shortNum(S.last.board)+' 人次 · 运营盈亏 '+((S.last.rev+S.last.sub-S.last.opCost)/1e4).toFixed(0)+' 万元')
   }
   simMinute()
   update()
@@ -2226,8 +2260,13 @@ function injectUI(){
 }
 async function boot(){
   $('notice').hidden=false
-  $('notice').textContent='正在加载东莞地图与用地…'
+  if(!window.DecompressionStream)throw Error('当前浏览器不支持地图解压，请升级 Edge 或 Chrome')
+  $('notice').textContent='正在下载地图与用地…'
   await Promise.all([loadGeo(),loadDetail()])
+  $('notice').textContent='正在建立东莞城市模型…'
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  corridors6()
+  eraWeight=Array.from({length:1440},(_,i)=>rateAt(i)).reduce((a,b)=>a+b,0)
   buildLand()
   buildZones()
   buildTowns()
@@ -2237,7 +2276,7 @@ async function boot(){
   list()
   pace(1)
   $('notice').hidden=true
-  dlg.oncancel=e=>{if(!SAVEKEY||$('nextChapter')||$('career'))e.preventDefault()}
+  dlg.oncancel=e=>{if(!SAVEKEY||$('busy6')||$('nextChapter')||$('career'))e.preventDefault()}
   menu()
   window.chrome?.webview?.postMessage('ready')
   window.onresize=resize
@@ -2246,7 +2285,7 @@ async function boot(){
   let prev=performance.now(),fraction=0,last=0
   function frame(now){
     const dt=Math.min(150,now-prev);prev=now
-    const running=!paused&&!dlg.open&&!document.hidden
+    const running=!paused&&!dlg.open&&!document.hidden&&!(S.era&&editing)
     if(running){
       fraction+=dt*speed/1000
       let guard=0
@@ -2282,5 +2321,6 @@ $('help').onclick=help
 $('settings').onclick=settings
 boot().catch(e=>{
   console.error(e)
-  modal('启动失败','<p>'+esc(e&&e.message||e)+'</p><p>请用新版 Edge 或 Chrome 打开本文件。</p>')
+  modal('启动失败','<p>'+esc(e&&e.message||e)+'</p><p>请用新版 Edge 或 Chrome 打开本文件。</p>'+button('retryLoad','重新加载','primary'))
+  $('retryLoad').onclick=()=>location.reload()
 })

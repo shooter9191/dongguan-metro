@@ -1,0 +1,191 @@
+const lateRules={easy:'轻松 · 延期保留全额尾款',normal:'标准 · 延期尾款减半，口碑扣 10',hard:'困难 · 延期取消尾款，收回未用专项款'}
+const names6=pts=>pts.map(p=>esc(p.name)).join(' → ')
+const row6=(label,value)=>'<div class="item6"><span>'+label+'</span><b>'+value+'</b></div>'
+const btn6=(id,text,primary=false)=>button(id,text,(primary?'primary':'secondary')+' grow')
+function chooseEra(){
+ const years=[2015,2017]
+ modal('年代经营','<p>选择起点，每个年代单独存档。一天代表一个月，早晚高峰照常运行。</p>'+
+ years.map(y=>{
+  const data=storageGet(eraKey(y))
+  return '<section class="card6"><h2>'+y+' · '+(y===2015?'白纸开局':'接手 2 号线')+'</h2><p>'+(y===2015?'55 亿启动资金，建议先接北部进城。':'15 座车站已经通车，试着优化班次。')+'</p><div class="row">'+
+   (data?.era?btn6('resume'+y,'继续 '+date6(data.era.month),true):'')+btn6('start'+y,'新开局',!data)+'</div></section>'
+ }).join('')+'<label>新开局难度<select id="level6">'+Object.entries(lateRules).map(([v,t])=>'<option value="'+v+'" '+(v==='normal'?'selected':'')+'>'+t+'</option>').join('')+'</select></label>')
+ $('exit').onclick=menu
+ for(const y of years){
+  const data=storageGet(eraKey(y))
+  if($('resume'+y))$('resume'+y).onclick=()=>enter6(y,data)
+  $('start'+y).onclick=()=>{
+   const level=$('level6').value
+   if(!data)return enter6(y,null,level)
+   modal('重新开始 '+y+'？','<p>只会替换这个年代的进度。</p>'+btn6('replace6','确认重新开始',true))
+   $('exit').onclick=chooseEra
+   $('replace6').onclick=()=>enter6(y,null,level)
+  }
+ }
+}
+function enter6(year,data,level){
+ dlg.close();SAVEKEY=eraKey(year);saving=true;$('unsaved').hidden=true
+ if(data)loadState(data)
+ else{
+  S={...blankState(),v:6,era:eraState(year,level),money:FIN.cash,minute:329}
+  if(year===2017){
+   const l=facilities6[0]
+   S.lines.push({name:l.name,color:COLORS[1],stops:l.points.map(p=>addStation(p.x,p.y,p.name)),headway:FIN.service,cars:FIN.cars})
+  }
+  rebuild()
+ }
+ list();home();pace(1);pace(0)
+ $('notice').hidden=true
+}
+function panel6(){
+ const e=S.era,n=live6().filter(p=>!agreement(p)&&!assess6(p).ok).length
+ return '<section class="dash6"><div class="row between"><b>'+date6()+'</b><small>口碑 '+S.city.rating+' · '+(S.last?.opCost?'覆盖 '+ratio6(S.last.cover):'每月结算')+'</small></div>'+
+ '<div class="row">'+btn6('projects6','政府项目'+(n?' · '+n:''),true)+btn6('refs6','规划参考')+'</div>'+
+ (e.jobs.length?e.jobs.map(j=>'<small>'+esc((j.stations[j.ids.at(-1)]||S.stops[j.ids.at(-1)]).name)+'方向 · 还需 '+j.left+' 个月</small>').join(''):'')+
+ '<div class="row">'+btn6('month6','推进到下个月')+btn6('finish6','推进到下一段完工')+'</div></section>'
+}
+function bind6(){
+ $('projects6').onclick=projects6
+ $('refs6').onclick=refs6
+ $('month6').onclick=()=>skip6(false)
+ $('finish6').disabled=!S.era.jobs.length
+ $('finish6').onclick=()=>skip6(true)
+}
+async function skip6(finish){
+ const n=finish?Math.min(...S.era.jobs.map(j=>j.left)):1
+ if(!isFinite(n))return
+ modal('正在推进','<p id="busy6">按当前班次和票价逐月结算…</p>')
+ $('exit').hidden=true
+ const news=[]
+ for(let i=0;i<n;i++){
+  $('busy6').textContent=date6()+' · '+(i+1)+' / '+n
+  await new Promise(requestAnimationFrame)
+  advanceMonth()
+  news.push(...S.last.news)
+ }
+ list();home();ledger6(S.last,news)
+}
+function refs6(){
+ const e=S.era
+ modal('规划参考','<p>虚线为历史参考，橙色为施工区段。现实地铁不会自动建成，城际按开通月份接驳，不收取地铁票款。</p>'+
+ facilities6.map(r=>row6(r.name+' · '+date6(r.date),!r.rail?'仅参考':e.month>=r.date?'已接驳':'待开通')+'<p>'+names6(r.points)+'</p>').join('')+
+ btn6('toggle6',e.showPlan?'隐藏参考线':'显示参考线',true))
+ $('toggle6').onclick=()=>{e.showPlan=!e.showPlan;dirty=true;save();dlg.close()}
+}
+function draw6(){
+ ctx.save()
+ const draw=(pts,color,dash)=>{
+  ctx.beginPath();ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=2.5
+  for(const p of pts)ctx.lineTo(X(p.x),Y(p.y))
+  ctx.stroke()
+ }
+ if(S.era.showPlan)for(const r of facilities6)draw(r.points,r.rail&&S.era.month>=r.date?'#027d8a':'#526b87b8',[6,6])
+ for(const j of S.era.jobs)draw(j.ids.map(id=>j.stations[id]||S.stops[id]),'#d7771d',[10,3])
+ if(editing?.project){
+  const p=offers6.find(p=>p.id===editing.project)
+  draw(p.route,'#097464',[4,4])
+  for(const pt of p.route){
+   ctx.beginPath();ctx.arc(X(pt.x),Y(pt.y),5,0,Math.PI*2);ctx.fillStyle='#097464';ctx.fill()
+   ctx.fillStyle='#123b3d';ctx.font='bold 12px sans-serif';ctx.fillText(pt.name,X(pt.x)+7,Y(pt.y)-6)
+  }
+ }
+ ctx.restore()
+}
+function nextSpan6(p){
+ const c=agreement(p)
+ const start=c.weights.findIndex((v,i)=>v&&!c.parts.some(x=>x.indices.includes(i))&&!edgeExists(p.route[i],p.route[i+1]))
+ if(start<0)return null
+ const stop=p.route[start]
+ const line=S.lines.findIndex(l=>[l.stops[0],l.stops.at(-1)].some(id=>near6(S.stops[id],stop)))
+ return {start,line:line<0?null:line,end:start<p.split?p.split:p.route.length-1}
+}
+function projects6(){
+ const e=S.era
+ modal('政府项目 · '+date6(),'<p>'+lateRules[e.difficulty]+'。到期先验收，通过后免罚。重大项目要求口碑 ≥ '+FIN.majorRating+'。</p>'+
+ '<p>圈内 650 米算覆盖。时间含首班候车、行驶、停站、换乘步行及再次候车。按间隔的一半估计候车。</p>'+
+ live6().sort((a,b)=>Number(assess6(a).ok&&!agreement(a))-Number(assess6(b).ok&&!agreement(b))).map(p=>{
+  const a=assess6(p),signed=agreement(p),c=signed||quote6(p)
+  const status=c.done?'已验收':c.refused?'已放弃':c.late?'已延期':signed?'已签约':p.type
+  if(c.refused)return row6(p.name,status)
+  const span=signed&&nextSpan6(p)
+  const busy=e.jobs.some(j=>j.project===p.id)
+  const reached=p.targets.map((t,i)=>(a.met[i]?'✓ ':'○ ')+t.name).join(' → ')
+  return '<section class="card6">'+row6(p.name,status)+'<b>'+reached+'</b><p>'+p.type+' · '+(p.direct?'同一班地铁直达':'允许城际和换乘')+' · 限 '+p.limit+' 秒</p>'+
+   '<p class="result6">'+esc(a.text)+'</p><details><summary>参考走向与专项款</summary><p>'+names6(p.route)+(p.via?' → 换乘 '+names6(p.via):'')+'</p>'+
+   '<p>新增合规区段按核准价与开支较低者计。开工预拨 30%，工程过半再拨 40%，验收结清。已有工程和绕行增量不给补助。</p>'+
+   c.paid.map(x=>row6(x.stage+' · '+date6(x.month),money6(x.amount))).join('')+'</details>'+
+   row6(date6(c.deadline)+' 到期',ratio6(c.rate)+' · 上限 '+money6(c.cap))+
+   (signed?row6('核准进度 '+ratio6(progress6(c)),'到账 '+money6(issued6(c)))+row6('待合规工程抵扣',money6(locked6(c))):'')+
+   (c.done?'':!signed&&a.ok?'<small>现有线路已达标，无新增工程款。</small>':!signed?'<div class="row">'+(p.major&&S.city.rating<FIN.majorRating?'口碑不足':btn6('sign-'+p.id,'签约',true))+btn6('reject-'+p.id,'放弃')+'</div>':
+   busy?'<p>施工中，可在主面板推进到完工。</p>':
+   (a.ok?btn6('claim-'+p.id,'验收并领款',true):'')+
+   (span?'<label>本期终点<select id="cut-'+p.id+'">'+p.route.map((t,i)=>i<=span.start?'':'<option value="'+i+'" '+(span.end===i?'selected':'')+'>'+t.name+'</option>').join('')+'</select></label><div class="row">'+btn6('plan-'+p.id,'按推荐布站',true)+btn6('alter-'+p.id,'自选走向')+'</div>':''))+'</section>'
+ }).join('')+'<p>新项目会随年代陆续发布。未签约前放弃不会扣款。</p>')
+ for(const p of live6()){
+  const on=(id,fn)=>{const b=$(id+'-'+p.id);if(b)b.onclick=fn}
+  on('sign',()=>{sign6(p);projects6()})
+  on('reject',()=>{e.contracts[p.id]={refused:true,done:true};save();projects6()})
+  on('claim',()=>{if(claim6(p)){update();projects6()}})
+  for(const id of ['plan','alter'])on(id,()=>place6(p,+$('cut-'+p.id).value,id==='alter'))
+ }
+ $('exit').onclick=()=>{dlg.close();list()}
+}
+function place6(p,end,manual){
+ const {start,line}=nextSpan6(p)
+ dlg.close();build(line)
+ const e=editing
+ e.project=p.id
+ const pts=p.route.slice(start,end+1)
+ if(e.extend)e.side=near6(S.stops[S.lines[line].stops[0]],pts[0])?'first':'last'
+ for(const pt of pts.slice(e.extend?1:0,manual?1:undefined)){
+  const id=SID.find(id=>near6(S.stops[id],pt))
+  if(id){if(e.extend)e.added.push(id);else e.ids.push(id);continue}
+  const k=pt.x+'_'+pt.y
+  e.newStops[k]={name:pt.name,x:pt.x,y:pt.y,exits:defaultExits(pt),din:0,dout:0,dtr:0,wait:0}
+  if(e.extend)e.added.push(k);else e.ids.push(k)
+ }
+ planner();fit(pts);dirty=true
+}
+function bankButtons(){
+ return '<div class="row">'+btn6('borrow6','贷款 10 亿')+btn6('repay6','还款 10 亿')+'</div><small>年息 4.8% · 本金 '+money6(S.era.debt)+' / '+FIN.credit+' 亿 · 每月付息，可随时还本</small>'
+}
+function bindBank(refresh){
+ for(const [id,delta] of [['borrow6',FIN.loanStep],['repay6',-FIN.loanStep]]){
+  $(id).disabled=delta>0?S.era.debt>=FIN.credit:S.era.debt<-delta||cash6()<-delta
+  $(id).onclick=()=>{bank6(delta);refresh()}
+ }
+}
+function preview6(e){
+ const q=workQuote(e)
+ modal('开工预览 · '+q.duration+' 个月','<p>'+names6(route(e.ids).pts)+'</p>'+
+ row6('工程造价',money6(q.cost))+row6('可用资金（含到账款）',money6(q.available))+
+ row6('本项目累计到账',money6(q.c?issued6(q.c):0))+row6('本期开工即拨',money6(q.first))+
+ (q.first>q.usable?row6('其中本期可用',money6(q.usable)):'')+
+ row6('自筹缺口',money6(q.gap))+row6('全项目预计尾款（暂不可用）',money6(q.tail))+
+ '<p>'+(q.part?'核准新增 '+money6(q.part.amount)+'，超支自筹。':'自筹工程，本段无专项补助。')+' 开工即扣造价，完工后自动载客。</p>'+
+ bankButtons()+'<hr>'+btn6('startWork',q.conflict?'请等待关联区段通车':q.gap?'尚有资金缺口':'确认开工',true))
+ bindBank(()=>preview6(e))
+ $('startWork').disabled=q.conflict||q.gap>0
+ $('startWork').onclick=()=>{
+  if(!startWork(e))return
+  dlg.close();list();toast('已开工 · 可推进到下一段完工')
+ }
+}
+function ledger6(h=S.last,news=h?.news||[]){
+ const e=S.era
+ modal('月报与运营','<div id="monthSummary">'+(h?
+ '<select id="period6">'+S.hist.map((r,i)=>'<option value="'+i+'" '+(h===r?'selected':'')+'>'+date6(r.period)+' · '+(r.opCost?grade6(r.cover):'尚未运营')+'</option>').reverse().join('')+'</select>'+
+ '<div class="dash6"><h2>票款覆盖 '+(h.opCost?ratio6(h.cover):'—')+'</h2><small>总覆盖 '+ratio6(h.total)+' · 日均 '+nf(h.board)+' 人次 · 城际接驳 '+nf(h.rail)+'</small></div>'+
+ row6('高峰最满区段 / 日滞留',ratio6(h.peak)+' / '+nf(h.left)+' 人次')+
+ row6('票价收入',fmtCash(h.rev))+row6('物业收入',fmtCash(h.property))+row6('运营成本',fmtCash(h.opCost))+
+ row6('政府补差',fmtCash(h.sub))+row6('贷款利息',fmtCash(h.interest))+row6('经营现金净额',fmtCash(h.profit))+
+ row6('建设支出 / 专项到账',money6(h.spent)+' / '+money6(h.received))+row6('借还净额',money6(h.borrowed))+
+ news.map(s=>'<p class="result6">'+esc(s)+'</p>').join(''):'<p>首次结算后可查看月报。</p>')+'</div>'+
+ '<p>覆盖率 = 票款 ÷ 运营成本。低于 60% 吃紧，85% 起健康，超过 100% 优秀。长期吃紧会降低口碑和新项目补助。补差只补运营缺口的 80%。</p>'+
+ '<p>想改善覆盖率，可在线路详情缩短编组、拉长间隔，或在站点建设公交接驳场。滞留超过乘客的 8% 会损失口碑。</p>'+
+ '<h3>全网票价</h3><div class="row">'+[.8,1,1.25].map((v,i)=>btn6('fare6-'+i,['八折','标准','加价 25%'][i],S.city.fare===v)).join('')+'</div><p>标准票前 3 公里 2 元，此后每 '+FIN.fareStep+' 公里加 1 元。涨价会减少客流，调整对下一批乘客生效。</p>'+bankButtons())
+ const refresh=()=>ledger6(h,news)
+ if($('period6'))$('period6').onchange=()=>ledger6(S.hist[+$('period6').value])
+ for(const [i,v] of [.8,1,1.25].entries())$('fare6-'+i).onclick=()=>{S.city.fare=v;save();refresh()}
+ bindBank(refresh)
+}
