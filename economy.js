@@ -1,7 +1,8 @@
 // 票款与运营成本用元，建设、贷款和现金用亿元，时间为一个运营日代表一个自然月。
 const FIN={
  yuan:1e8, baseYear:2015, cash:55, km:4.6, station:2, inflation:.035, // 亿、亿/km、亿/站、年涨幅
- carKm:16.5, stationDay:2400, // 元/车公里、元/站日，含站务后约为真实成本的一半
+ carKm:6, stationDay:2400*6/16.5, // 基准运力元/车公里、元/站日，站务同比缩放
+ fixed:.20, train:.62, // 行车预算中线路维护占比、按列次计的占比，其余随车厢数变化
  riders:124200, referenceYear:2023, growth:.027, referenceKm:37.7, referenceStops:15, // 人次/日、年增长率
  service:300, cars:6, fareStep:7, elasticity:.6, waitLoss:.22, feed:.04, // 秒、节、公里/元、需求弹性、等车敏感度、城际接驳增量
  feederGain:.36, gatesGain:.08, lengthCap:1.5, // 全线公交接驳和闸机潜在增量、站距对客流的贡献上限
@@ -19,6 +20,11 @@ const eraKey=y=>'dgmetro6-era'+y
 const money6=n=>n.toFixed(2)+' 亿'
 const ratio6=n=>(n*100).toFixed(1)+'%'
 const grade6=n=>n<FIN.tight?'吃紧':n<FIN.healthy?'正常':n<=FIN.excellent?'健康':'优秀'
+// 减编仍需司机、调度和整列维护，减班也不能撤掉轨道维护。基准班次等效 6 元/车公里。
+function runCost6(km,cars,seconds){
+ const units=FIN.fixed*FIN.cars/FIN.service+(FIN.train*FIN.cars+(1-FIN.fixed-FIN.train)*cars)/seconds
+ return 120*km*units*FIN.carKm
+}
 const buildCost=(km,n)=>Math.round((km*FIN.km+n*FIN.station)*(1+FIN.inflation)**(year6()-FIN.baseYear)*100)/100
 function share6(){
  const e=S.era,km=S.lines.reduce((n,l)=>n+lenOf(l),0)
@@ -56,8 +62,10 @@ function eraMinute(t,slot){
  S.lines.forEach((l,i)=>{
   const data=demandCache.get(l)||demand6(l)
   const km=120/l.headway*data.ds.at(-1)*l.cars
+  const cost=runCost6(data.ds.at(-1),l.cars,l.headway)
+  c.runCost=(c.runCost??c.carKm*FIN.carKm)+cost
   c.carKm+=km
-  lineAccount(i).cost+=km*FIN.carKm+l.stops.length*FIN.stationDay/OP_MIN
+  lineAccount(i).cost+=cost+l.stops.length*FIN.stationDay/OP_MIN
   const daily=data.base*c.fare**(-FIN.elasticity)*(FIN.service/l.headway)**FIN.waitLoss
   const feed=data.hub>=0?FIN.feed:0
   l.carry=(l.carry||0)+daily*(1+feed)*rateAt(t)/eraWeight/TRIP_UNIT
@@ -77,7 +85,8 @@ function eraMinute(t,slot){
 let eraWeight
 function closeMonth(){
  const e=S.era,days=new Date(year6(),e.month%FIN.months+1,0).getDate()
- const rev=S.stat.rev*days,opCost=(S.city.carKm*FIN.carKm+S.city.stationCost)*days
+ const rev=S.stat.rev*days,opCost=((S.city.runCost??S.city.carKm*FIN.carKm)+S.city.stationCost)*days
+ S.city.runCost=0
  const cover=opCost?rev/opCost:0,total=opCost?(rev+e.property)/opCost:0
  const sub=Math.max(0,opCost-rev-e.property)*FIN.relief
  const interest=e.debt*FIN.yuan*FIN.annual/FIN.months
@@ -89,11 +98,12 @@ function closeMonth(){
   e.strong=cover>FIN.excellent
   S.city.rating=clamp(S.city.rating+(cover<FIN.tight?FIN.bad:cover>=FIN.healthy?FIN.good:0)+(crowded?FIN.bad:0),FIN.minRating,100)
  }
- const period=e.month,news=settleWorks(period)
+ const period=e.month,opening=e.jobs.some(j=>j.left===1),news=settleWorks(period)
  e.month++
  for(const p of live6())if(p.date===e.month)news.push('新项目 · '+p.name)
  for(const r of facilities6)if(r.rail&&r.date===e.month)news.push(r.name+' 开始接驳')
  S.last={period,days,board:S.stat.board,rail:e.railTrips,left:S.stat.left,peak:S.stat.maxLoad,rev,sub,opCost,cover,total,property:e.property,interest,profit,spent:e.spent,received:e.received,borrowed:e.borrowed,news,rating:S.city.rating}
+ Object.assign(S.last,{opening,locked:S.money-cash6(),balance:S.money,available:cash6()})
  Object.assign(e,{spent:0,received:0,borrowed:0,railTrips:0})
  for(const l of S.lines)demandCache.delete(l)
 }

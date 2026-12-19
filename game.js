@@ -43,7 +43,7 @@ const zy=k=>(Math.floor(k/ZW)+.5)*ZC
 /* ================= 造价 / 运营参数 ================= */
 const COST_KM=6,COST_ST=2,COST_EXIT=.8
 const FARE_BASE=2,FARE_FREE=3,FARE_STEP=3,FARE_MAX=9
-const COST_CARKM=FIN.carKm,COST_ST_DAY=FIN.stationDay,SUBSIDY=.8
+const COST_CARKM=16.5,COST_ST_DAY=2400,SUBSIDY=.8 // 挑战和沙盒继续用原日结费用
 const GRANT=0
 const RUN_SPEED=45,DWELL=.6,TRANSFER=3.5
 const CARS_CAP=240
@@ -1405,7 +1405,7 @@ function menu(){
  if(SAVEKEY)save()
  const campaign=storageGet(slot(true)),sandbox=storageGet(slot(false))
  const svg=$('scene').querySelector('svg').outerHTML.replaceAll('id="','id="hero').replaceAll('url(#','url(#hero').replaceAll('href="#','href="#hero')
- dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　06</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
+ dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　V6.0.1</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
  '<div class="modes"><button class="mode eraStart" id="era"><b>06</b><span class="grow"><b>年代经营</b><small>2015 从零建设　/　2017 接手 2 号线</small></span>'+icon('next')+'</button>'+(campaign?button('resume','继续挑战　·　'+(stages[campaign.stage]?.title||'全城贯通'),'primary'):'')+
  '<button class="mode" id="career">'+icon('cup')+'<span class="grow"><b>新建城市挑战</b><small>从南城出发，完成 8 章通勤任务，解锁镇街与设施</small></span>'+icon('next')+'</button>'+
  '<button class="mode" id="sandbox">'+icon('route')+'<span class="grow"><b>'+(sandbox?'继续':'进入')+'自由沙盒</b><small>全图开放，可用示范线、空白开局及无限资金</small></span>'+icon('next')+'</button>'+

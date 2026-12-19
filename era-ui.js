@@ -174,12 +174,13 @@ function preview6(e){
 function ledger6(h=S.last,news=h?.news||[]){
  const e=S.era
  modal('月报与运营','<div id="monthSummary">'+(h?
- '<select id="period6">'+S.hist.map((r,i)=>'<option value="'+i+'" '+(h===r?'selected':'')+'>'+date6(r.period)+' · '+(r.opCost?grade6(r.cover):'尚未运营')+'</option>').reverse().join('')+'</select>'+
+ '<select id="period6">'+S.hist.map((r,i)=>'<option value="'+i+'" '+(h===r?'selected':'')+'>'+date6(r.period)+' · '+(r.opCost?grade6(r.cover):r.opening||r.news?.some(s=>s.includes('已通车'))?'本月通车，下月计收':'尚未运营')+'</option>').reverse().join('')+'</select>'+
  '<div class="dash6"><h2>票款覆盖 '+(h.opCost?ratio6(h.cover):'—')+'</h2><small>总覆盖 '+ratio6(h.total)+' · 日均 '+nf(h.board)+' 人次 · 城际接驳 '+nf(h.rail)+'</small></div>'+
  row6('高峰最满区段 / 日滞留',ratio6(h.peak)+' / '+nf(h.left)+' 人次')+
  row6('票价收入',fmtCash(h.rev))+row6('物业收入',fmtCash(h.property))+row6('运营成本',fmtCash(h.opCost))+
  row6('政府补差',fmtCash(h.sub))+row6('贷款利息',fmtCash(h.interest))+row6('经营现金净额',fmtCash(h.profit))+
  row6('建设支出 / 专项到账',money6(h.spent)+' / '+money6(h.received))+row6('借还净额',money6(h.borrowed))+
+ (h.locked==null?'':row6('月末账面资金',money6(h.balance))+row6('待合规工程抵扣',money6(h.locked))+row6('月末可用资金',money6(h.available)))+
  news.map(s=>'<p class="result6">'+esc(s)+'</p>').join(''):'<p>首次结算后可查看月报。</p>')+'</div>'+
  '<p>覆盖率 = 票款 ÷ 运营成本。低于 60% 吃紧，85% 起健康，超过 100% 优秀。长期吃紧会降低口碑和新项目补助。补差只补运营缺口的 80%。</p>'+
  '<p>想改善覆盖率，可在线路详情缩短编组、拉长间隔，或在站点建设公交接驳场。滞留超过乘客的 8% 会损失口碑。</p>'+
