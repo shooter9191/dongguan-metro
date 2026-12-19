@@ -494,6 +494,10 @@ function simMinute(){
   if(!S.lines.length||!n){computeSegLoad();return}
   if(S.era){
     eraMinute(t,slot);computeSegLoad()
+    S.lines.forEach((l,i)=>{
+      const a=lineAccount(i)
+      for(const load of l.load)a.peak=Math.max(a.peak||0,load[0],load[1])
+    })
     S.stat.maxLoad=Math.max(S.stat.maxLoad,maxLoad())
     return
   }
@@ -547,6 +551,10 @@ function boardTrip(path,fare,slot){
     for(let s=Math.min(lg.from,lg.to);s<Math.max(lg.from,lg.to);s++){
       if(line.ring[s][dir][slot]+TRIP_UNIT<=seats)continue
       S.stat.left+=TRIP_UNIT
+      if(S.era){
+        const a=lineAccount(lg.li)
+        a.left=(a.left||0)+TRIP_UNIT
+      }
       S.stops[lg0.sidFrom].wait=(S.stops[lg0.sidFrom].wait||0)+TRIP_UNIT
       return
     }
@@ -787,13 +795,14 @@ function details(i){
     '<div class="boxHead" style="padding:0"><h3>断面客流</h3><small class="dim">左站→右站</small></div>'+
     '<div class="sect">'+(bars||'<small class="dim">尚未通车</small>')+'</div>'+
     '<div class="row"><label class="grow"><small class="dim">发车间隔</small><select id="hw">'+
-      [120,180,240,300,360,420,600].map(v=>'<option value="'+v+'"'+(v===l.headway?' selected':'')+'>'+(v/60)+' 分钟</option>').join('')+
+      AUTO.seconds.map(v=>'<option value="'+v+'"'+(v===l.headway?' selected':'')+'>'+(v/60)+' 分钟</option>').join('')+
     '</select></label><label class="grow"><small class="dim">编组</small><select id="cars">'+
-      (S.era?[3,4,6,8]:[4,6,8]).map(v=>'<option value="'+v+'"'+(v===l.cars?' selected':'')+'>'+v+' 节</option>').join('')+
+      (S.era?AUTO.cars:[4,6,8]).map(v=>'<option value="'+v+'"'+(v===l.cars?' selected':'')+'>'+v+' 节</option>').join('')+
     '</select></label></div>'+
     '<div class="scroll">'+stopsHtml+'</div>'+
     '<div class="row">'+button('ext',icon('plus')+' 延伸','secondary grow')+button('line2rep',icon('cup')+' 本线日报','secondary grow')+'</div>')
   function retime(){
+    if(S.era&&S.era.auto!=='off'){S.era.auto='off';toast('已接管全网运营')}
     refreshWait();computeSegLoad();link=routeCheck()
     if(link)link.extra=requirement()
     save();dirty=true;details(i)
@@ -1053,7 +1062,13 @@ function station(id,tab='ops'){
    return '<div class="project"><div class="row between"><h3>'+q.title+'</h3><span class="dim">'+q.cost+' 亿</span></div><p>'+q.desc+'</p><button data-project="'+q.key+'" '+(done||future||locked||lack?'disabled':'')+' class="full secondary">'+(done?'已建成':future?'完成第 '+level+' 章解锁':locked?'换乘站可建':lack?'资金不足':'查看改造方案')+'</button></div>'
   }).join('')
  }
+ if(S.era){
+  const asset=S.era.properties[id]
+  const headingProperty=asset?(asset.left?'物业施工 · 剩 '+asset.left+' 个月':'物业月租 · '+fmtCash(asset.income)):'投资站区物业'
+  body=button('property6',headingProperty,'secondary full')+body
+ }
  content(esc(p.name),heading+body)
+ if(S.era)$('property6').onclick=()=>propertyPanel(id)
  document.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>details(+b.dataset.line))
  for(const t of ['ops','entrances','improve'])$(t).onclick=()=>station(id,t)
  $('rename').title='车站改名'
@@ -1387,6 +1402,7 @@ function checkpoint(){
 }
 function loadState(data){
  S={...blankState(),...data}
+ if(S.era)restoreEra(S.era)
  for(const l of S.lines)if(l.ring)l.ring=l.ring.map(pair=>pair.map(dir=>Float32Array.from(dir)))
  rebuild()
 }
@@ -1405,7 +1421,7 @@ function menu(){
  if(SAVEKEY)save()
  const campaign=storageGet(slot(true)),sandbox=storageGet(slot(false))
  const svg=$('scene').querySelector('svg').outerHTML.replaceAll('id="','id="hero').replaceAll('url(#','url(#hero').replaceAll('href="#','href="#hero')
- dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　V6.0.1</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
+ dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　V6.1</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
  '<div class="modes"><button class="mode eraStart" id="era"><b>06</b><span class="grow"><b>年代经营</b><small>2015 从零建设　/　2017 接手 2 号线</small></span>'+icon('next')+'</button>'+(campaign?button('resume','继续挑战　·　'+(stages[campaign.stage]?.title||'全城贯通'),'primary'):'')+
  '<button class="mode" id="career">'+icon('cup')+'<span class="grow"><b>新建城市挑战</b><small>从南城出发，完成 8 章通勤任务，解锁镇街与设施</small></span>'+icon('next')+'</button>'+
  '<button class="mode" id="sandbox">'+icon('route')+'<span class="grow"><b>'+(sandbox?'继续':'进入')+'自由沙盒</b><small>全图开放，可用示范线、空白开局及无限资金</small></span>'+icon('next')+'</button>'+
@@ -1596,7 +1612,8 @@ function bindCity(){
 function fitPhone(pts,isTask){
  const minX=Math.min(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y))
  const dx=Math.max(...pts.map(p=>p.x))-minX,dy=Math.max(...pts.map(p=>p.y))-minY
- const left=45,right=74,top=105,bottom=S.era?Math.min(h*.44,345)+15:Math.min(h*.45,358)+36
+ // 年代面板多一排调度按钮，留足终点站与底栏的距离。
+ const left=45,right=74,top=S.era?68:105,bottom=S.era?Math.min(h*.44,345)+15:Math.min(h*.45,358)+36
  z=Math.min(isTask?.32:.2,(w-left-right)/(dx+500),Math.max(80,h-top-bottom)/(dy+500))
  cx=minX+dx/2+(right-left)/2/z;cy=minY+dy/2+(bottom-top)/2/z
  clampView()
@@ -1752,6 +1769,7 @@ function help(){
     '<p><b>先签约，再建设</b><br>打开政府项目。选本期终点，按推荐布站或自选走向，预览并确认开工。自行新建的线路可用于验收，无法追领补助。</p>'+
     '<p><b>按月推进</b><br>开局暂停，点击播放或直接推进至下一段完工。分段通车后回到原项目继续施工。施工中的橙色虚线暂不载客。</p>'+
     '<p><b>看收支和客流</b><br>在月报调整票价或贷款。点击线路调整车厢数和发车间隔。点击车站加建接驳场或快速闸机，吸引更多乘客。</p>'+
+    '<p><b>托管和物业</b><br>主面板可让系统按客流调整班次和编组。点车站选择投资物业，建成后次月开始收租。推进到下一事件可等待通车、项目提醒或物业竣工。</p>'+
     '<p>本期合规支出未用完的专项款只能抵扣同一项目。验收时收回剩余专项款。贷款按月付息。</p>')
   modal('怎么玩',
     '<p><b>城市挑战</b><br>在亮色区域建设。让三个目标圈各有一座车站，并让 A 经 B 到 C 的用时达标。通勤客会在运营时间自动乘车，可用 30× 加速。点击奖励开放下一片区。预算不足时从设置重试本章。</p>'+
@@ -2204,7 +2222,12 @@ function tick(){
   if(S.minute%1440===0){
     S.day++
     dayEnd()
-    if(S.era){if(!editing&&!pick&&active===null&&!area)list();save();toast(S.last.news.join(' · ')||date6()+' · 月报已更新')}
+    if(S.era){
+      if(pick&&!exitMode)station(pick,stationTab)
+      else if(active!==null&&$('hw')){$('hw').value=S.lines[active].headway;$('cars').value=S.lines[active].cars}
+      else if(!editing&&!area&&!exitMode)list()
+      save();toast(S.last.events.join(' · ')||S.last.news.join(' · ')||date6()+' · 月报已更新')
+    }
     else toast('第 '+S.day+' 天 · 昨日客运 '+shortNum(S.last.board)+' 人次 · 运营盈亏 '+((S.last.rev+S.last.sub-S.last.opCost)/1e4).toFixed(0)+' 万元')
   }
   simMinute()

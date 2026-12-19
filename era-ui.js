@@ -41,28 +41,38 @@ function panel6(){
  const e=S.era,n=live6().filter(p=>!agreement(p)&&!assess6(p).ok).length
  return '<section class="dash6"><div class="row between"><b>'+date6()+'</b><small>口碑 '+S.city.rating+' · '+(S.last?.opCost?'覆盖 '+ratio6(S.last.cover):'每月结算')+'</small></div>'+
  '<div class="row">'+btn6('projects6','政府项目'+(n?' · '+n:''),true)+btn6('refs6','规划参考')+'</div>'+
+ '<div class="row">'+btn6('auto6',e.auto==='off'?'智能托管':AUTO.modes[e.auto])+btn6('event6','推进到下一事件')+'</div>'+
  (e.jobs.length?e.jobs.map(j=>'<small>'+esc((j.stations[j.ids.at(-1)]||S.stops[j.ids.at(-1)]).name)+'方向 · 还需 '+j.left+' 个月</small>').join(''):'')+
  '<div class="row">'+btn6('month6','推进到下个月')+btn6('finish6','推进到下一段完工')+'</div></section>'
 }
 function bind6(){
  $('projects6').onclick=projects6
  $('refs6').onclick=refs6
+ $('auto6').onclick=managementPanel
+ $('event6').onclick=()=>skip6('event')
  $('month6').onclick=()=>skip6(false)
  $('finish6').disabled=!S.era.jobs.length
  $('finish6').onclick=()=>skip6(true)
 }
 async function skip6(finish){
- const n=finish?Math.min(...S.era.jobs.map(j=>j.left)):1
+ const event=finish==='event'
+ const n=event?AUTO.horizon:finish?Math.min(...S.era.jobs.map(j=>j.left)):1
  if(!isFinite(n))return
- modal('正在推进','<p id="busy6">按当前班次和票价逐月结算…</p>')
+ modal('正在推进','<p id="busy6">逐月结算…</p>'+btn6('stop6','停止快进'))
  $('exit').hidden=true
+ let stop=false
+ $('stop6').onclick=()=>{stop=true}
  const news=[]
  for(let i=0;i<n;i++){
   $('busy6').textContent=date6()+' · '+(i+1)+' / '+n
   await new Promise(requestAnimationFrame)
+  if(stop)break
   advanceMonth()
-  news.push(...S.last.news)
+  news.push(...new Set([...S.last.news,...S.last.events]))
+  if(event&&S.last.events.length)break
+  if(event&&i===n-1)news.push('未来 '+n+' 个月无待办，已暂停快进')
  }
+ if(!paused)pace(0)
  list();home();ledger6(S.last,news)
 }
 function refs6(){
@@ -171,7 +181,7 @@ function preview6(e){
   dlg.close();list();toast('已开工 · 可推进到下一段完工')
  }
 }
-function ledger6(h=S.last,news=h?.news||[]){
+function ledger6(h=S.last,news=[...new Set([...(h?.news||[]),...(h?.events||[])])]){
  const e=S.era
  modal('月报与运营','<div id="monthSummary">'+(h?
  '<select id="period6">'+S.hist.map((r,i)=>'<option value="'+i+'" '+(h===r?'selected':'')+'>'+date6(r.period)+' · '+(r.opCost?grade6(r.cover):r.opening||r.news?.some(s=>s.includes('已通车'))?'本月通车，下月计收':'尚未运营')+'</option>').reverse().join('')+'</select>'+
@@ -179,8 +189,10 @@ function ledger6(h=S.last,news=h?.news||[]){
  row6('高峰最满区段 / 日滞留',ratio6(h.peak)+' / '+nf(h.left)+' 人次')+
  row6('票价收入',fmtCash(h.rev))+row6('物业收入',fmtCash(h.property))+row6('运营成本',fmtCash(h.opCost))+
  row6('政府补差',fmtCash(h.sub))+row6('贷款利息',fmtCash(h.interest))+row6('经营现金净额',fmtCash(h.profit))+
- row6('建设支出 / 专项到账',money6(h.spent)+' / '+money6(h.received))+row6('借还净额',money6(h.borrowed))+
+ row6('建设支出 / 专项到账',money6(h.spent)+' / '+money6(h.received))+
+ (h.propertySpent?row6('其中站区物业投资',money6(h.propertySpent)):'')+row6('借还净额',money6(h.borrowed))+
  (h.locked==null?'':row6('月末账面资金',money6(h.balance))+row6('待合规工程抵扣',money6(h.locked))+row6('月末可用资金',money6(h.available)))+
+ (h.decisions?.length?'<section class="card6"><b>次月调度 · '+AUTO.modes[h.auto]+'</b>'+h.decisions.map(s=>'<small>'+esc(s)+'</small>').join('')+'</section>':'')+
  news.map(s=>'<p class="result6">'+esc(s)+'</p>').join(''):'<p>首次结算后可查看月报。</p>')+'</div>'+
  '<p>覆盖率 = 票款 ÷ 运营成本。低于 60% 吃紧，85% 起健康，超过 100% 优秀。长期吃紧会降低口碑和新项目补助。补差只补运营缺口的 80%。</p>'+
  '<p>想改善覆盖率，可在线路详情缩短编组、拉长间隔，或在站点建设公交接驳场。滞留超过乘客的 8% 会损失口碑。</p>'+
