@@ -632,7 +632,7 @@ function dayEnd(){
 let SAVEKEY=null
 let editing=null,pick=null,active=null,heat=false,showLand=false,paused=false,speed=1,timer,saving=true
 let w,h,dpr,z,cx,cy,drag,mouse,dirty=true,small,stopHits=[],baseDirty=true,covList={}
-let cachedX,cachedY,cachedZ,cachedHeat,cachedLand
+let cachedX,cachedY,cachedZ,cachedHeat,cachedLand,cachedDensity
 const pad=144
 const base=document.createElement('canvas'),g=base.getContext('2d')
 
@@ -649,7 +649,7 @@ function save(){
   if(!SAVEKEY||!saving||!S)return
   try{
     const slim={v:S.era?6:5,era:S.era,city:S.city,career:!!S.career,stage:S.stage,served:S.served,stat:S.stat,money:S.money,minute:S.minute,day:S.day,free:S.free,hist:S.hist,last:S.last,
-      stops:S.stops,lines:S.lines.map(l=>({name:l.name,color:l.color,stops:l.stops,headway:l.headway,cars:l.cars,carry:l.carry,ring:l.ring?.map(pair=>pair.map(dir=>Array.from(dir)))}))}
+      stops:S.stops,lines:S.lines.map(l=>({name:l.name,color:l.color,stops:l.stops,headway:l.headway,cars:l.cars,carry:l.carry,gm:l.gm,ring:l.ring?.map(pair=>pair.map(dir=>Array.from(dir)))}))}
     localStorage.setItem(SAVEKEY,JSON.stringify(slim))
   }catch(e){saving=false;$('unsaved').hidden=false;toast('浏览器禁用了存档，本次进度仅在当前页面保留')}
 }
@@ -1613,7 +1613,7 @@ function fitPhone(pts,isTask){
  const minX=Math.min(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y))
  const dx=Math.max(...pts.map(p=>p.x))-minX,dy=Math.max(...pts.map(p=>p.y))-minY
  // 年代面板多一排调度按钮，留足终点站与底栏的距离。
- const left=45,right=74,top=S.era?68:105,bottom=S.era?Math.min(h*.44,345)+15:Math.min(h*.45,358)+36
+ const left=45,right=74,top=S.era?68:105,bottom=S.era?Math.min(h*.44,345)+(gmSigned()?46:15):Math.min(h*.45,358)+36
  z=Math.min(isTask?.32:.2,(w-left-right)/(dx+500),Math.max(80,h-top-bottom)/(dy+500))
  cx=minX+dx/2+(right-left)/2/z;cy=minY+dy/2+(bottom-top)/2/z
  clampView()
@@ -1634,7 +1634,7 @@ function planner(){
   if(!e)return
   if(e.extend)selectEnd(e)
   const r=route(e.ids),n=e.ids.length
-  e.cost=S.era?buildCost(r.len,Object.keys(e.newStops).length):Math.round((r.len*COST_KM+Object.keys(e.newStops).length*COST_ST)*10)/10
+  e.cost=S.era?estimate6(e,r):Math.round((r.len*COST_KM+Object.keys(e.newStops).length*COST_ST)*10)/10
   const last=r.pts[r.pts.length-1]
   const lack=!S.era&&!S.free&&e.cost>S.money
   const tips=!n?'点击地图放置起点，点已有车站可直接换乘。':n===1?'再点一处添加下一站，两站即可通车。':'继续加站，或确认开通。'
@@ -1798,7 +1798,8 @@ function resize(){
 function clampView(){
   z=Math.max(w/XEXT,h/YEXT,Math.min(2.2,z))
   cx=Math.max(w/(2*z),Math.min(XEXT-w/(2*z),cx))
-  cy=Math.max(h/(2*z),Math.min(YEXT-h/(2*z),cy))
+  const bottom=small&&gmSigned()&&!$('panel').hidden?$('panel').offsetHeight+12:0
+  cy=Math.max(h/(2*z),Math.min(YEXT-h/(2*z)+bottom/z,cy))
   baseDirty=dirty=true
 }
 function focusPoint(p){
@@ -1835,7 +1836,8 @@ function zoom(f,px,py){
 /* ================= 底图 ================= */
 function background(){
   baseDirty=false
-  if(z===cachedZ&&heat===cachedHeat&&showLand===cachedLand&&Math.abs((cx-cachedX)*z)<pad&&Math.abs((cy-cachedY)*z)<pad) return
+    if(z===cachedZ&&heat===cachedHeat&&showLand===cachedLand&&cachedDensity===densityFactor()&&Math.abs((cx-cachedX)*z)<pad&&Math.abs((cy-cachedY)*z)<pad) return
+    cachedDensity=densityFactor()
   cachedX=cx;cachedY=cy;cachedZ=z;cachedHeat=heat;cachedLand=showLand
   g.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr)
   g.fillStyle='#f3f1e9';g.fillRect(-pad,-pad,w+pad*2,h+pad*2)

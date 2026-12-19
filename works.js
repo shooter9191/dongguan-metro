@@ -3,7 +3,8 @@ const agreement=p=>S.era.contracts[p.id]
 const issued6=c=>c.paid.reduce((sum,x)=>sum+x.amount,0)
 const used6=c=>c.parts.reduce((sum,x)=>sum+x.amount,0)
 // 预拨款未被合规工程吸收的部分只能用于本项目，不能当作自由现金。
-const locked6=c=>c.done?0:Math.max(0,issued6(c)-used6(c)*c.rate)
+const eligible6=c=>c.parts.reduce((n,x)=>n+x.amount*(x.rate??c.rate),0)
+const locked6=c=>c.done?0:Math.max(0,issued6(c)-eligible6(c))
 const cash6=()=>S.money-Object.values(S.era.contracts).reduce((sum,c)=>sum+locked6(c),0)
 const live6=()=>offers6.filter(p=>p.date<=S.era.month&&(!p.early||year6()<FIN.baseYear))
 const contracts6=()=>live6().concat(legacyContracts())
@@ -13,15 +14,21 @@ function edgeExists(a,b){
    (near6(S.stops[id],b)&&near6(S.stops[l.stops[i-1]],a)))))
 }
 function quote6(p){
- const rate=share6(),met=assess6(p).ok
+ const rate=share6(),met=assess6(p).ok,credits=[]
  const weights=p.route.slice(1).map((b,i)=>{
   const a=p.route[i]
   if(met||edgeExists(a,b))return 0
-  const stations=[...(i?[]:[a]),b].filter(t=>!SID.some(id=>near6(S.stops[id],t))).length
-  return buildCost(span6(a,b),stations)
+  const stations=[...(i?[]:[a]),b].filter(t=>!SID.some(id=>near6(S.stops[id],t)))
+  if(p.id==='gm'){
+   const q=gmBudget([a,b],stations)
+   credits[i]=q.local*rate+q.remote*GM.share
+   return q.cost
+  }
+  return buildCost(span6(a,b),stations.length)
  })
  const budget=weights.reduce((s,v)=>s+v,0)
- return {weights,budget,rate,cap:budget*rate,deadline:S.era.month+p.term-1,parts:[],paid:[]}
+ const cap=p.id==='gm'?credits.reduce((s,v)=>s+v,0):budget*rate
+ return {weights,budget,rate:budget?cap/budget:rate,cap,localRate:rate,credits,deadline:S.era.month+p.term-1,parts:[],paid:[]}
 }
 function sign6(p){
  if(agreement(p)||!live6().includes(p)||p.major&&S.city.rating<FIN.majorRating)return
@@ -46,7 +53,9 @@ function approval6(p,pts,cost){
   last=k
  }
  const weight=[...indices].reduce((s,i)=>s+c.weights[i],0)
- return weight?{indices:[...indices],weight,amount:Math.min(weight,cost),progress:0}:null
+ if(!weight)return null
+ const rate=p.id==='gm'?[...indices].reduce((s,i)=>s+c.credits[i],0)/weight:c.rate
+ return {indices:[...indices],weight,rate,amount:Math.min(weight,cost),progress:0}
 }
 function record6(c,stage,amount){
  if(c.paid.some(x=>x.stage===stage))return
@@ -67,7 +76,7 @@ function claim6(p,news=[],persist=true){
  if(!c||c.done||c.refused||!assess6(p).ok||c.parts.some(x=>x.progress<1))return false
  grant6(c,news)
  if(locked6(c)>1e-8)record6(c,'收回余额',-locked6(c))
- const tail=Math.max(0,used6(c)*c.rate-issued6(c))*tail6(c)
+ const tail=Math.max(0,eligible6(c)-issued6(c))*tail6(c)
  if(used6(c))record6(c,'验收',tail)
  c.done=true
  news.push(p.name+' 已验收，尾款 '+money6(tail))
@@ -76,12 +85,12 @@ function claim6(p,news=[],persist=true){
 }
 function workQuote(e){
  const {len,pts}=route(e.ids)
- const cost=buildCost(len,Object.keys(e.newStops).length)
+ const cost=estimate6(e,{len,pts})
  const p=offers6.find(p=>p.id===e.project),c=p&&agreement(p)
  const part=p&&approval6(p,pts,cost)
  const first=part&&!c.paid.length&&tail6(c)?c.cap*FIN.first:0
- const available=cash6()+(part?Math.min(locked6(c),part.amount*c.rate):0)
- const usable=part?Math.min(first,part.amount*c.rate):0
+ const available=cash6()+(part?Math.min(locked6(c),part.amount*part.rate):0)
+ const usable=part?Math.min(first,part.amount*part.rate):0
  const tail=part?c.cap*(1-FIN.first-FIN.middle)*tail6(c):0
  const duration=Math.max(1,Math.ceil(len/FIN.buildRate))
  const conflict=S.era.jobs.some(j=>e.extend&&j.line===e.i||e.ids.some(id=>j.stations[id]))
@@ -109,6 +118,7 @@ function settleWorks(period){
   Object.assign(S.stops,j.stations)
   if(j.line===null)S.lines.push({color:j.color,stops:j.ids,headway:FIN.service,cars:FIN.cars})
   else joinExtension({i:j.line,prepend:j.prepend,added:j.ids.slice(1)})
+  if(j.project==='gm')S.lines[j.line??S.lines.length-1].gm=true
   opened=true
   news.push(S.stops[j.ids[0]].name+' — '+S.stops[j.ids.at(-1)].name+' 已通车')
  }

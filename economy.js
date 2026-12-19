@@ -37,7 +37,7 @@ function eraState(start,difficulty){
 // 高峰曲线归一化，逐分钟投放整批人次，避免低流量线路取整为零。
 const demandCache=new WeakMap()
 function demand6(l){
- const hubs=rail6().flatMap(r=>r.points)
+ const hubs=rail6().filter(r=>!r.branch).flatMap(r=>r.points)
  const n=l.stops.length,km=lenOf(l)
  const hub=l.stops.findIndex(id=>hubs.some(p=>near6(p,S.stops[id])))
  const base=FIN.riders*(1+FIN.growth)**(year6()-FIN.referenceYear)
@@ -53,7 +53,8 @@ function demand6(l){
  const sums=weights.map((v,i)=>weights.slice(0,i+1).reduce((a,b)=>a+b,0)/total)
  const ds=[0]
  for(const d of l.segKm)ds.push(ds.at(-1)+d)
- const data={base:base*size*(1+gain),hub,sums,ds}
+ const cross=crossMarket(l)
+ const data={base:base*size*(1+gain)*(cross?.factor??1),hub,sums,ds,cross}
  demandCache.set(l,data)
  return data
 }
@@ -68,18 +69,26 @@ function eraMinute(t,slot){
   c.carKm+=km
   lineAccount(i).cost+=cost+l.stops.length*FIN.stationDay/OP_MIN
   const daily=data.base*c.fare**(-FIN.elasticity)*(FIN.service/l.headway)**FIN.waitLoss
-  const feed=data.hub>=0?FIN.feed:0
+  const branchFeed=data.cross?.hub>=0?GM.feed:0
+  const feed=(data.hub>=0?FIN.feed:0)+branchFeed
   l.carry=(l.carry||0)+daily*(1+feed)*rateAt(t)/eraWeight/TRIP_UNIT
   // 同一时刻采用可复现的抽样，重载不重抽整个当月。
   let seed=(t+1)*(i+1)+S.day*1440
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   for(;l.carry>=1;l.carry--){
-   const rail=rand()<feed/(1+feed),r=rand()
-   const from=rail?data.hub:data.sums.findIndex(v=>v>=r)
+   const source=rand()*(1+feed),rail=source<feed,branch=source<branchFeed,r=rand()
+   const from=branch?data.cross.hub:rail?data.hub:data.sums.findIndex(v=>v>=r)
    const to=(from+1+Math.floor(rand()*(l.stops.length-1)))%l.stops.length
    const d=Math.abs(data.ds[from]-data.ds[to])
    const leg={li:i,dir:to-from,from,to,sidFrom:l.stops[from],sidEnd:l.stops[to]}
-   if(boardTrip({legs:[leg],mins:d/RUN_SPEED*60+DWELL*Math.abs(from-to)+l.headway/120},fareOf(d),slot)&&rail)S.era.railTrips+=TRIP_UNIT
+   const fare=fareOf(d)
+   if(!boardTrip({legs:[leg],mins:d/RUN_SPEED*60+DWELL*Math.abs(from-to)+l.headway/120},fare,slot))continue
+   if(branch)S.era.branch=(S.era.branch||0)+TRIP_UNIT
+   else if(rail)S.era.railTrips+=TRIP_UNIT
+   if(data.cross&&data.cross.south[from]!==data.cross.south[to]){
+    S.era.crossTrips=(S.era.crossTrips||0)+TRIP_UNIT
+    S.era.crossRev=(S.era.crossRev||0)+TRIP_UNIT*fare
+   }
   }
  })
 }
@@ -106,11 +115,13 @@ function closeMonth(){
  e.month++
  if(e.month%FIN.months===0)dirty=baseDirty=true
  for(const p of live6())if(p.date===e.month)news.push('新项目 · '+p.name)
- for(const r of facilities6)if(r.rail&&r.date===e.month)news.push(r.name+' 开始接驳')
+ for(const r of references6())if(r.rail&&r.date===e.month)news.push(r.name+' 开始接驳')
  S.last={period,days,board:S.stat.board,rail:e.railTrips,left:S.stat.left,peak:S.stat.maxLoad,rev,sub,opCost,cover,total,property:e.property,interest,profit,spent:e.spent,received:e.received,borrowed:e.borrowed,news,rating:S.city.rating}
  const events=monthEvents(news)
  Object.assign(S.last,{opening,locked:S.money-cash6(),balance:S.money,available:cash6(),propertySpent:e.propertySpent||0,auto:e.auto,decisions,events})
  S.last.aid=e.aid||0
+ Object.assign(S.last,{crossTrips:e.crossTrips||0,crossRev:(e.crossRev||0)*days,branch:e.branch||0})
+ Object.assign(e,{crossTrips:0,crossRev:0,branch:0})
  Object.assign(e,{spent:0,propertySpent:0,received:0,borrowed:0,railTrips:0,aid:0})
  for(const l of S.lines)demandCache.delete(l)
 }

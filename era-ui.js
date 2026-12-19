@@ -79,9 +79,11 @@ async function skip6(finish){
 function refs6(){
  const e=S.era
  modal('规划参考','<p>虚线为历史参考，橙色为施工区段。现实地铁不会自动建成，城际按开通月份接驳，不收取地铁票款。</p>'+
- facilities6.map(r=>row6(r.name+' · '+date6(r.date),!r.rail?'仅参考':e.month>=r.date?'已接驳':'待开通')+'<p>'+names6(r.points)+'</p>').join('')+
+ (gmSigned()?btn6('focusGM','定位黄江 — 光明城',true)+'<p>蓝绿色为已开通外部线路，光明城接驳深圳 6 号线支线，外部票款不计入本公司。</p>':'')+
+ references6().map(r=>row6(r.name+' · '+date6(r.date),!r.rail?'仅参考':e.month>=r.date?'已接驳':'待开通')+'<p>'+names6(r.points)+'</p>').join('')+
  btn6('toggle6',e.showPlan?'隐藏参考线':'显示参考线',true))
  $('toggle6').onclick=()=>{e.showPlan=!e.showPlan;dirty=true;save();dlg.close()}
+ if($('focusGM'))$('focusGM').onclick=focusGuangming
 }
 function draw6(){
  ctx.save()
@@ -90,7 +92,10 @@ function draw6(){
   for(const p of pts)ctx.lineTo(X(p.x),Y(p.y))
   ctx.stroke()
  }
- if(S.era.showPlan)for(const r of facilities6)draw(r.points,r.rail&&S.era.month>=r.date?'#027d8a':'#526b87b8',[6,6])
+ if(S.era.showPlan){
+  for(const r of references6())draw(r.points,r.rail&&S.era.month>=r.date?'#027d8a':'#526b87b8',[6,6])
+  if(gmSigned())draw(gmProject.route,'#684f96',[8,5])
+ }
  for(const j of S.era.jobs)draw(j.ids.map(id=>j.stations[id]||S.stops[id]),'#d7771d',[10,3])
  if(editing?.project){
   const p=offers6.find(p=>p.id===editing.project)
@@ -122,6 +127,7 @@ function projects6(){
   const busy=e.jobs.some(j=>j.project===p.id)
   const reached=p.targets.map((t,i)=>(a.met[i]?'✓ ':'○ ')+t.name).join(' → ')
   return '<section class="card6">'+row6(p.name,status)+'<b>'+reached+'</b><p>'+p.type+' · '+(p.direct?'同一班地铁直达':'允许城际和换乘')+' · 限 '+p.limit+' 秒</p>'+
+   (p.id==='gm'?gmInfo(c):'')+
    '<p class="result6">'+esc(a.text)+'</p><details><summary>参考走向与专项款</summary><p>'+names6(p.route)+(p.via?' → 换乘 '+names6(p.via):'')+'</p>'+
    '<p>新增合规区段按核准价与开支较低者计。开工预拨 30%，工程过半再拨 40%，验收结清。已有工程和绕行增量不给补助。</p>'+
    c.paid.map(x=>row6(x.stage+' · '+date6(x.month),money6(x.amount))).join('')+'</details>'+
@@ -171,6 +177,7 @@ function preview6(e){
  const q=workQuote(e)
  modal('开工预览 · '+q.duration+' 个月','<p>'+names6(route(e.ids).pts)+'</p>'+
  row6('工程造价',money6(q.cost))+row6('可用资金（含到账款）',money6(q.available))+
+ (e.project==='gm'?row6('其中深圳段造价',money6(gmBudget(route(e.ids).pts,Object.values(e.newStops)).remote)):'')+
  row6('本项目累计到账',money6(q.c?issued6(q.c):0))+row6('本期开工即拨',money6(q.first))+
  (q.first>q.usable?row6('其中本期可用',money6(q.usable)):'')+
  row6('自筹缺口',money6(q.gap))+row6('全项目预计尾款（暂不可用）',money6(q.tail))+
@@ -190,6 +197,7 @@ function ledger6(h=S.last,news=[...new Set([...(h?.news||[]),...(h?.events||[])]
  '<div class="dash6"><h2>票款覆盖 '+(h.opCost?ratio6(h.cover):'—')+'</h2><small>总覆盖 '+ratio6(h.total)+' · 日均 '+nf(h.board)+' 人次 · 城际接驳 '+nf(h.rail)+'</small></div>'+
  row6('高峰最满区段 / 日滞留',ratio6(h.peak)+' / '+nf(h.left)+' 人次')+
  row6('票价收入',fmtCash(h.rev))+row6('物业收入',fmtCash(h.property))+row6('运营成本',fmtCash(h.opCost))+
+ (h.crossTrips?row6('跨市日均 / 其中跨市月票款',nf(h.crossTrips)+' 人次 / '+fmtCash(h.crossRev))+row6('光明城接驳日均（外部票款除外）',nf(h.branch)+' 人次'):'')+
  row6('政府补差',fmtCash(h.sub))+row6('贷款利息',fmtCash(h.interest))+row6('经营现金净额',fmtCash(h.profit))+
  (h.aid?row6('救助注资',money6(h.aid)):'')+
  row6('建设支出 / 专项到账',money6(h.spent)+' / '+money6(h.received))+

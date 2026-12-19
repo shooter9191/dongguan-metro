@@ -3,7 +3,7 @@ let facilities6,offers6
 const near6=(a,b)=>dist(a,b)*UNIT<=FIN.radius
 function corridors6(){
  const station=name=>{
-  const p=PLACES.find(q=>q.name===(name==='鸿福路'?'市民中心':name)&&['subway','station'].includes(q.type)&&q.x>14000&&q.x<41000&&q.y>10000&&q.y<24000)
+  const p=PLACES.find(q=>q.name===(name==='鸿福路'?'市民中心':name)&&['subway','station'].includes(q.type)&&q.x>14000&&q.x<41000&&q.y>10000&&q.y<30500)
   if(!p)throw Error('参考站点缺失 '+name)
   return {...p,name}
  }
@@ -26,12 +26,13 @@ function corridors6(){
   {id:'major',name:'滨湖科创走廊',type:'重大项目',date:stamp(2018),term:36,route:one.slice(8,18),split:6,direct:true,major:true,limit:41*60},
   {id:'west',name:'水乡进城',type:'重大项目',date:stamp(2017),term:24,route:one.slice(0,9),split:4,direct:false,major:true,limit:35*60}
  ]
- offers6.push(...earlyProjects(points))
+ setupGM(points)
+ offers6.push(...earlyProjects(points),gmProject)
  for(const p of offers6)p.targets=p.major?[p.route[0],p.route[p.split],p.route.at(-1)]:[p.route[0],(p.via||p.route).at(-1)]
 }
 function rail6(){
  const [east,west]=facilities6.filter(r=>r.rail&&r.date<=S.era.month)
- return east?[{name:'莞惠城际',points:west?[...west.points.slice(0,-1),...east.points]:east.points,rail:true,headway:FIN.railWait}]:[]
+ return east?[{name:'莞惠城际',points:west?[...west.points.slice(0,-1),...east.points]:east.points,rail:true,headway:FIN.railWait},...gmService()]:[]
 }
 function services6(){
  return S.lines.map((l,i)=>({name:lineTitle(i),headway:l.headway,points:l.stops.map(id=>S.stops[id])})).concat(rail6())
