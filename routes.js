@@ -26,6 +26,7 @@ function corridors6(){
   {id:'major',name:'滨湖科创走廊',type:'重大项目',date:stamp(2018),term:36,route:one.slice(8,18),split:6,direct:true,major:true,limit:41*60},
   {id:'west',name:'水乡进城',type:'重大项目',date:stamp(2017),term:24,route:one.slice(0,9),split:4,direct:false,major:true,limit:35*60}
  ]
+ offers6.push(...earlyProjects(points))
  for(const p of offers6)p.targets=p.major?[p.route[0],p.route[p.split],p.route.at(-1)]:[p.route[0],(p.via||p.route).at(-1)]
 }
 function rail6(){

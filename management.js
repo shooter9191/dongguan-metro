@@ -49,7 +49,7 @@ function manageMonth(){
 }
 function monthEvents(news){
  const events=news.filter(s=>!s.startsWith('过半拨款')),e=S.era
- for(const p of live6()){
+ for(const p of contracts6()){
   const c=agreement(p)
   if(!c||c.done||c.late||c.deadline-e.month!==AUTO.notice)continue
   const a=assess6(p)

@@ -3,11 +3,12 @@ const names6=pts=>pts.map(p=>esc(p.name)).join(' → ')
 const row6=(label,value)=>'<div class="item6"><span>'+label+'</span><b>'+value+'</b></div>'
 const btn6=(id,text,primary=false)=>button(id,text,(primary?'primary':'secondary')+' grow')
 function chooseEra(){
- const years=[2015,2017]
+ const years=[2000,2015,2017]
  modal('年代经营','<p>选择起点，每个年代单独存档。一天代表一个月，早晚高峰照常运行。</p>'+
  years.map(y=>{
   const data=storageGet(eraKey(y))
-  return '<section class="card6"><h2>'+y+' · '+(y===2015?'白纸开局':'接手 2 号线')+'</h2><p>'+(y===2015?'55 亿启动资金，建议先接北部进城。':'15 座车站已经通车，试着优化班次。')+'</p><div class="row">'+
+  const intro=y===2000?['千禧起步','33 亿起步，暂无地铁和城际。先建中心区先导线。']:y===2015?['白纸开局','55 亿启动资金，建议先接北部进城。']:['接手 2 号线','15 座车站已经通车，试着优化班次。']
+  return '<section class="card6"><h2>'+y+' · '+intro[0]+'</h2><p>'+intro[1]+'</p><div class="row">'+
    (data?.era?btn6('resume'+y,'继续 '+date6(data.era.month),true):'')+btn6('start'+y,'新开局',!data)+'</div></section>'
  }).join('')+'<label>新开局难度<select id="level6">'+Object.entries(lateRules).map(([v,t])=>'<option value="'+v+'" '+(v==='normal'?'selected':'')+'>'+t+'</option>').join('')+'</select></label>')
  $('exit').onclick=menu
@@ -27,7 +28,7 @@ function enter6(year,data,level){
  dlg.close();SAVEKEY=eraKey(year);saving=true;$('unsaved').hidden=true
  if(data)loadState(data)
  else{
-  S={...blankState(),v:6,era:eraState(year,level),money:FIN.cash,minute:329}
+  S={...blankState(),v:6,era:eraState(year,level),money:year===2000?EARLY.cash:FIN.cash,minute:329}
   if(year===2017){
    const l=facilities6[0]
    S.lines.push({name:l.name,color:COLORS[1],stops:l.points.map(p=>addStation(p.x,p.y,p.name)),headway:FIN.service,cars:FIN.cars})
@@ -113,9 +114,9 @@ function projects6(){
  const e=S.era
  modal('政府项目 · '+date6(),'<p>'+lateRules[e.difficulty]+'。到期先验收，通过后免罚。重大项目要求口碑 ≥ '+FIN.majorRating+'。</p>'+
  '<p>圈内 650 米算覆盖。时间含首班候车、行驶、停站、换乘步行及再次候车。按间隔的一半估计候车。</p>'+
- live6().sort((a,b)=>Number(assess6(a).ok&&!agreement(a))-Number(assess6(b).ok&&!agreement(b))).map(p=>{
+ contracts6().sort((a,b)=>Number(assess6(a).ok&&!agreement(a))-Number(assess6(b).ok&&!agreement(b))).map(p=>{
   const a=assess6(p),signed=agreement(p),c=signed||quote6(p)
-  const status=c.done?'已验收':c.refused?'已放弃':c.late?'已延期':signed?'已签约':p.type
+  const status=(p.early?(year6()<FIN.baseYear?'游戏虚构 · ':'历史合同 · '):'')+(c.refused?'已放弃':c.done?'已验收':c.late?'已延期':signed?'已签约':p.type)
   if(c.refused)return row6(p.name,status)
   const span=signed&&nextSpan6(p)
   const busy=e.jobs.some(j=>j.project===p.id)
@@ -131,7 +132,7 @@ function projects6(){
    (a.ok?btn6('claim-'+p.id,'验收并领款',true):'')+
    (span?'<label>本期终点<select id="cut-'+p.id+'">'+p.route.map((t,i)=>i<=span.start?'':'<option value="'+i+'" '+(span.end===i?'selected':'')+'>'+t.name+'</option>').join('')+'</select></label><div class="row">'+btn6('plan-'+p.id,'按推荐布站',true)+btn6('alter-'+p.id,'自选走向')+'</div>':''))+'</section>'
  }).join('')+'<p>新项目会随年代陆续发布。未签约前放弃不会扣款。</p>')
- for(const p of live6()){
+ for(const p of contracts6()){
   const on=(id,fn)=>{const b=$(id+'-'+p.id);if(b)b.onclick=fn}
   on('sign',()=>{sign6(p);projects6()})
   on('reject',()=>{e.contracts[p.id]={refused:true,done:true};save();projects6()})

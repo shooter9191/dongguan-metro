@@ -5,7 +5,8 @@ const used6=c=>c.parts.reduce((sum,x)=>sum+x.amount,0)
 // 预拨款未被合规工程吸收的部分只能用于本项目，不能当作自由现金。
 const locked6=c=>c.done?0:Math.max(0,issued6(c)-used6(c)*c.rate)
 const cash6=()=>S.money-Object.values(S.era.contracts).reduce((sum,c)=>sum+locked6(c),0)
-const live6=()=>offers6.filter(p=>p.date<=S.era.month)
+const live6=()=>offers6.filter(p=>p.date<=S.era.month&&(!p.early||year6()<FIN.baseYear))
+const contracts6=()=>live6().concat(legacyContracts())
 function edgeExists(a,b){
  return S.lines.some(l=>l.stops.some((id,i)=>i&&
   ((near6(S.stops[id],a)&&near6(S.stops[l.stops[i-1]],b))||
@@ -113,7 +114,7 @@ function settleWorks(period){
  }
  e.jobs=e.jobs.filter(j=>j.left)
  if(opened)rebuild(false)
- for(const p of live6()){
+ for(const p of contracts6()){
   const c=agreement(p)
   if(!c||c.done||c.refused)continue
   grant6(c,news)

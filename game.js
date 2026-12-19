@@ -725,7 +725,7 @@ function buildCovList(){
 function coverStats(sid){
   let pop=0,job=0
   for(const c of covList[sid]||[]){pop+=popC[c];job+=jobC[c]}
-  return {pop,job}
+  return scaledArea(pop,job)
 }
 
 /* ================= 面板基件 ================= */
@@ -971,7 +971,7 @@ function localStats(p,r){
    if(covByCell.has(k))served+=popC[k]+jobC[k]
   }
  }
- return {pop,job,land,total,served}
+ return {...scaledArea(pop,job),land,total,served:served*densityFactor()}
 }
 function nearbyRows(arr){
  return arr.map(p=>'<button class="near"><span style="color:'+tint(p.tag)+'">'+esc(p.tag)+'</span><b class="grow">'+esc(p.name)+'</b><small>'+measure(p.d)+'</small></button>').join('')
@@ -1020,7 +1020,7 @@ function transferTime(id){return S.stops[id].transfer?1.8:TRANSFER}
 function projectedCoverage(p){
  let pop=0,job=0
  for(const k of buildCover({p}).keys()){pop+=popC[k];job+=jobC[k]}
- return {pop,job}
+ return scaledArea(pop,job)
 }
 function livePanel(){
  if(!pick||!S.stops[pick])return
@@ -1133,7 +1133,7 @@ function previewExit(p){
   if(covByCell.get(k)?.has(exitMode))continue
   extraCells.push(k);pop+=popC[k];job+=jobC[k]
  }
- $('gain').innerHTML=stat('本站新增居民','+'+nf(pop))+stat('新增岗位','+'+nf(job))
+ $('gain').innerHTML=stat('本站新增居民','+'+nf(pop*densityFactor()))+stat('新增岗位','+'+nf(job*densityFactor()))
  $('acceptExit').disabled=false;fold(false);dirty=true
 }
 
@@ -1421,8 +1421,8 @@ function menu(){
  if(SAVEKEY)save()
  const campaign=storageGet(slot(true)),sandbox=storageGet(slot(false))
  const svg=$('scene').querySelector('svg').outerHTML.replaceAll('id="','id="hero').replaceAll('url(#','url(#hero').replaceAll('href="#','href="#hero')
- dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　V6.1</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
- '<div class="modes"><button class="mode eraStart" id="era"><b>06</b><span class="grow"><b>年代经营</b><small>2015 从零建设　/　2017 接手 2 号线</small></span>'+icon('next')+'</button>'+(campaign?button('resume','继续挑战　·　'+(stages[campaign.stage]?.title||'全城贯通'),'primary'):'')+
+ dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　V6.2</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
+ '<div class="modes"><button class="mode eraStart" id="era"><b>06</b><span class="grow"><b>年代经营</b><small>2000 千禧起步　/　2015 从零建设　/　2017 接手 2 号线</small></span>'+icon('next')+'</button>'+(campaign?button('resume','继续挑战　·　'+(stages[campaign.stage]?.title||'全城贯通'),'primary'):'')+
  '<button class="mode" id="career">'+icon('cup')+'<span class="grow"><b>新建城市挑战</b><small>从南城出发，完成 8 章通勤任务，解锁镇街与设施</small></span>'+icon('next')+'</button>'+
  '<button class="mode" id="sandbox">'+icon('route')+'<span class="grow"><b>'+(sandbox?'继续':'进入')+'自由沙盒</b><small>全图开放，可用示范线、空白开局及无限资金</small></span>'+icon('next')+'</button>'+
  '<p>各模式与年代分别自动存档　·　'+(small?'双指缩放，单指拖动':'空格暂停，滚轮缩放')+'</p></div>'
@@ -1881,7 +1881,7 @@ function background(){
       const x=X(o.x),y=Y(o.y),r=z*1500
       if(x<-r-pad||y<-r-pad||x>w+r+pad||y>h+r+pad)continue
       const a=g.createRadialGradient(x,y,0,x,y,r)
-      const k=clamp(o.pop/(1.6e4),.12,1)
+      const k=clamp(o.pop*densityFactor()/(1.6e4),.12,1)
       a.addColorStop(0,'rgba(241,76,29,'+(.5*k)+')')
       a.addColorStop(.55,'rgba(255,172,42,'+(.32*k)+')')
       a.addColorStop(1,'#ffda5400')
@@ -2019,7 +2019,7 @@ function draw(){
     const big=t.pop>150000
     if(z<(big?.028:.042))continue
     const size=z>.05?(big?17:14):(big?14:12)
-    const sub=CLS_NAME[t.cls]+' · 约'+wan(t.pop)
+    const sub=CLS_NAME[t.cls]+' · 约'+wan(t.pop*densityFactor())
     const a=Math.max(size*t.name.length/2,sub.length*(size-4)/2)
     if(!avail(x,y,a,15,8))continue
     label(t.name,x,y-size*.42,size,'#41564e',700)
@@ -2106,7 +2106,7 @@ function landAt(x,y){
   const c=Math.floor(x/CELL),r=Math.floor(y/CELL)
   if(c<0||r<0||c>=GW||r>=GH)return null
   const i=r*GW+c
-  return {name:CLS_NAME[cls[i]],pop:popC[i],job:jobC[i],cls:cls[i],cell:i}
+  return {name:CLS_NAME[cls[i]],...scaledArea(popC[i],jobC[i]),cls:cls[i],cell:i}
 }
 /* 悬停探针：直接读出这一格"是干嘛的" */
 function probe(x,y){

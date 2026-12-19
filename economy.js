@@ -29,7 +29,7 @@ const buildCost=(km,n)=>Math.round((km*FIN.km+n*FIN.station)*(1+FIN.inflation)**
 function share6(){
  const e=S.era,km=S.lines.reduce((n,l)=>n+lenOf(l),0)
  const propertyShare=e.property/Math.max(1,(S.last?.rev||0)+e.property)
- return Math.max(FIN.minShare,FIN.share-e.low*FIN.lowPenalty-propertyShare*TOD.shareCut-(e.aidUntil>e.month?RESCUE.cut:0)-(e.strong?0:(year6()-FIN.baseYear)*FIN.decline+km*FIN.scale))
+ return Math.max(FIN.minShare,FIN.share-e.low*FIN.lowPenalty-propertyShare*TOD.shareCut-(e.aidUntil>e.month?RESCUE.cut:0)-(e.strong?0:Math.max(0,year6()-FIN.baseYear)*FIN.decline+km*FIN.scale))
 }
 function eraState(start,difficulty){
  return {start,difficulty,month:stamp(start),jobs:[],contracts:{},low:0,strong:false,debt:0,property:0,properties:{},auto:'off',spent:0,received:0,borrowed:0,railTrips:0,showPlan:true}
@@ -104,6 +104,7 @@ function closeMonth(){
  finishProperty(news)
  const decisions=manageMonth()
  e.month++
+ if(e.month%FIN.months===0)dirty=baseDirty=true
  for(const p of live6())if(p.date===e.month)news.push('新项目 · '+p.name)
  for(const r of facilities6)if(r.rail&&r.date===e.month)news.push(r.name+' 开始接驳')
  S.last={period,days,board:S.stat.board,rail:e.railTrips,left:S.stat.left,peak:S.stat.maxLoad,rev,sub,opCost,cover,total,property:e.property,interest,profit,spent:e.spent,received:e.received,borrowed:e.borrowed,news,rating:S.city.rating}
