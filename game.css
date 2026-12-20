@@ -202,3 +202,27 @@ dialog:has(.poster)::backdrop{background:#0c304571;backdrop-filter:blur(4px)}
  .dash6 button{font-size:12px}
  #content:has(.dash6){gap:6px}
 }
+#accessStop,#amount6{display:block;width:100%;margin:8px 0}
+.dash6 .item6 b{color:#ffe5ab}
+.night body{color-scheme:dark;--ink:#e2eff9;--muted:#abc0d0;--edge:#365067;--light:#173e42;background:#0e2134;color:var(--ink)}
+.night header,.night .box,.night #copyright{background:#102337;color:var(--ink);border-color:#31475c;box-shadow:0 3px 15px #040c1e59}
+.night :is(input,select,.summary,.speed,.card6,.sect,.bar,.mail,.tariff,.tag),.night #dialog .switch{background:#1a3249;border-color:var(--edge)}
+.night :is(.brand small,.metric .i,.card6 summary,.item6 b,.mode>.i:first-child,.quest small,.quest button.icon,.quest .met,.tariff small,.quest p){color:#79dacb}
+.night .dash6{background:linear-gradient(130deg,#143754,#10534f)}
+.night :is(.result6,.card6 .result6,.advice,.eraStart,.quest,.tariff.selected){background:#143b42;color:#acede0}
+.night :is(.cityEvent,.tip){background:#443423;color:#ffe1a1}
+.night :is(.quest .target,.cityEvent b,#pausedLabel,#lighting){color:#ffda89}
+.night button:not(.dot,.primary,.on):hover,.night #tools button:not(.on):hover,.night #zoom button:hover{background:#29485f}
+.night #north path:first-child{fill:#d4e9fa}
+.night #scale{text-shadow:none}
+.night #notice{background:#d7ebf5;color:#102234}
+.night #scene svg,.night .poster svg{filter:brightness(.6) saturate(.8) hue-rotate(20deg)}
+.night #city,.night #city small,.night .poster>div,.night .poster small{color:white;text-shadow:0 1px 5px #0c233b}
+.night #probe,.night #landbar,.night #panel .body:has(#build,#open)>.row:last-child{background:#102337!important;color:var(--ink)!important;border-color:var(--edge)!important}
+.night .line .tag{background:#e1eeee}
+.night #find,.night .near span,.night .award h2{color:#7edbcf}
+.night #content .switch{background:#1e364b}
+.night .switch button:not(.chosen){color:#c6d8e2}
+.dash6 #projects6{flex:1.32;white-space:nowrap}
+.dash6 .row:has(#access6){gap:6px}
+.night dialog::backdrop{background:#020b1c88}

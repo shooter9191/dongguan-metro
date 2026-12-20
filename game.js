@@ -858,7 +858,7 @@ function landMasks(){
  return result
 }
 function fineMap(){
- const fills={factory:'#dddfe7',biz:'#f3dfd6',care:'#f4d7d4',campus:'#e2e0cd',park:'#c5e2be',blocks:'#d5d5cf'}
+ const fills=night?LIGHT.blocks:{factory:'#dddfe7',biz:'#f3dfd6',care:'#f4d7d4',campus:'#e2e0cd',park:'#c5e2be',blocks:'#d5d5cf'}
  for(const [x,y,paths] of detail){
   if(X(x)>w+pad||X(x+1024)<-pad||Y(y)>h+pad||Y(y+1024)<-pad)continue
   g.save();g.translate(X(x),Y(y));g.scale(z/4,z/4)
@@ -867,12 +867,12 @@ function fineMap(){
   for(const key in fills){
    const path=finePath(paths,key);if(!path)continue
    g.fillStyle=fills[key];g.fill(path)
-   if(key==='blocks'&&z>.45){g.lineWidth=2/z;g.strokeStyle='#bcbfb8';g.stroke(path)}
+   if(key==='blocks'&&z>.45){g.lineWidth=2/z;g.strokeStyle=night?'#182c41':'#bcbfb8';g.stroke(path)}
   }
   g.globalAlpha=1
   for(const [key,size] of [['trail',1.2],['alley',1.8],['lane',3]]){
    const path=finePath(paths,key);if(!path)continue
-   g.lineWidth=size*4/z;g.strokeStyle=key==='trail'?'#d9c7af':'#fff';g.stroke(path)
+   g.lineWidth=size*4/z;g.strokeStyle=night?'#354d62':key==='trail'?'#d9c7af':'#fff';g.stroke(path)
   }
   g.restore()
  }
@@ -889,8 +889,8 @@ function fineLabels(avail,label,names,roadBoxes){
    if(!avail(x,y,b,d,7))continue
    ctx.save();ctx.translate(x,y);ctx.rotate(p.angle)
    ctx.font='11px "Microsoft YaHei"';ctx.textAlign='center';ctx.textBaseline='middle'
-   ctx.lineWidth=3;ctx.strokeStyle='#fffefa';ctx.strokeText(p.name,0,0)
-   ctx.fillStyle='#68726d';ctx.fillText(p.name,0,0);ctx.restore()
+   ctx.lineWidth=3;ctx.strokeStyle=night?'#0c192c':'#fffefa';ctx.strokeText(p.name,0,0)
+   ctx.fillStyle=night?'#c5d5de':'#68726d';ctx.fillText(p.name,0,0);ctx.restore()
    roadBoxes.push([x,y,b,d])
   }else{
    if(p.tag==='公交'&&z<.44||['餐饮','银行','酒店'].includes(p.tag)&&z<.56)continue
@@ -1421,7 +1421,7 @@ function menu(){
  if(SAVEKEY)save()
  const campaign=storageGet(slot(true)),sandbox=storageGet(slot(false))
  const svg=$('scene').querySelector('svg').outerHTML.replaceAll('id="','id="hero').replaceAll('url(#','url(#hero').replaceAll('href="#','href="#hero')
- dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　V6.2</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
+ dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　V6.3</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
  '<div class="modes"><button class="mode eraStart" id="era"><b>06</b><span class="grow"><b>年代经营</b><small>2000 千禧起步　/　2015 从零建设　/　2017 接手 2 号线</small></span>'+icon('next')+'</button>'+(campaign?button('resume','继续挑战　·　'+(stages[campaign.stage]?.title||'全城贯通'),'primary'):'')+
  '<button class="mode" id="career">'+icon('cup')+'<span class="grow"><b>新建城市挑战</b><small>从南城出发，完成 8 章通勤任务，解锁镇街与设施</small></span>'+icon('next')+'</button>'+
  '<button class="mode" id="sandbox">'+icon('route')+'<span class="grow"><b>'+(sandbox?'继续':'进入')+'自由沙盒</b><small>全图开放，可用示范线、空白开局及无限资金</small></span>'+icon('next')+'</button>'+
@@ -1813,7 +1813,7 @@ function fit(pts){
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y)
   const x0=Math.min(...xs),y0=Math.min(...ys)
   const dx=Math.max(...xs)-x0,dy=Math.max(...ys)-y0
-  const left=small?30:w<=1100?324:382,right=small?48:116,top=small?52:94,bottom=small?266:79
+  const left=small?30:w<=1100?324:382,right=small?48:116,top=small?52:108,bottom=small?266:79
   z=Math.min(.28,(w-left-right)/Math.max(dx,2400),(h-top-bottom)/Math.max(dy,2200))
   cx=x0+dx/2-(left-right)/(2*z)
   cy=y0+dy/2-(top-bottom)/(2*z)
@@ -1840,9 +1840,9 @@ function background(){
     cachedDensity=densityFactor()
   cachedX=cx;cachedY=cy;cachedZ=z;cachedHeat=heat;cachedLand=showLand
   g.setTransform(dpr,0,0,dpr,pad*dpr,pad*dpr)
-  g.fillStyle='#f3f1e9';g.fillRect(-pad,-pad,w+pad*2,h+pad*2)
+  g.fillStyle=night?'#102339':'#f3f1e9';g.fillRect(-pad,-pad,w+pad*2,h+pad*2)
   const visible=TILES.filter(t=>X(t[0])<w+pad&&X(t[0]+4096)>-pad&&Y(t[1])<h+pad&&Y(t[1]+4096)>-pad)
-  const fill={city:'#eceae2',edu:'#edefe5',grass:'#e3efda',woods:'#d6e8d0',water:'#a9d6e8'}
+  const fill=night?LIGHT.land:{city:'#eceae2',edu:'#edefe5',grass:'#e3efda',woods:'#d6e8d0',water:'#a9d6e8'}
   const roads=[['river','#a4d5e8',2],['rail','#c3c4bb',1],['street','#ffffff',1.1],['road','#ffffff',1.55],['main','#ffffff',2.3],['hw','#fff8ec',3.4]]
   const thin=Math.max(.52,Math.min(2.3,Math.pow(z/.055,.55)))/z
   // 第一遍：铺底色
@@ -1867,18 +1867,18 @@ function background(){
     const p=t[2]
     for(const [k,c,width] of roads) if(p[k]){
       if(k==='main'||k==='hw'||k==='road'){
-        g.strokeStyle='#e4e7dd'
+        g.strokeStyle=night?'#182b40':'#e4e7dd'
         g.lineWidth=(width*thin)*1.5+.6/z
         g.stroke(p[k])
       }
-      g.strokeStyle=c
+      g.strokeStyle=night?LIGHT.roads[k]:c
       g.lineWidth=width*thin
       g.stroke(p[k])
     }
     g.restore()
   }
   if(heat){
-    g.fillStyle='#fbfbf860';g.fillRect(-pad,-pad,w+pad*2,h+pad*2)
+    g.fillStyle=night?'#08162355':'#fbfbf860';g.fillRect(-pad,-pad,w+pad*2,h+pad*2)
     for(const o of ORG){
       const x=X(o.x),y=Y(o.y),r=z*1500
       if(x<-r-pad||y<-r-pad||x>w+r+pad||y>h+r+pad)continue
@@ -1902,8 +1902,10 @@ function linePath(c,l,dash){
   for(const p of l.pts){ if(first){c.moveTo(X(p.x),Y(p.y));first=false}else c.lineTo(X(p.x),Y(p.y)) }
   c.lineJoin=c.lineCap='round'
   if(dash)c.setLineDash([10,6])
-  c.lineWidth=10;c.strokeStyle='#ffffff';c.stroke()
+  if(night)litTrack(c,l.color)
+  else{c.lineWidth=10;c.strokeStyle='#ffffff';c.stroke()}
   c.lineWidth=6.6;c.strokeStyle=l.color;c.stroke()
+  if(night){c.lineWidth=2;c.strokeStyle='#fff6d870';c.stroke()}
   c.setLineDash([])
 }
 function circle(c,x,y,r,fill,edge,width){
@@ -1948,9 +1950,9 @@ function draw(){
   const label=(t,x,y,size,color,weight)=>{
     ctx.font=(weight||600)+' '+size+'px "Microsoft YaHei",sans-serif'
     ctx.textAlign='center';ctx.textBaseline='middle'
-    ctx.strokeStyle='#fffefa';ctx.lineWidth=3.4;ctx.lineJoin='round'
+    ctx.strokeStyle=night?'#0b192b':'#fffefa';ctx.lineWidth=3.4;ctx.lineJoin='round'
     ctx.strokeText(t,x,y)
-    ctx.fillStyle=color||'#283945';ctx.fillText(t,x,y)
+    ctx.fillStyle=night?(weight===700?color==='#41564e'?'#b4d9ec':'#fff7df':color==='#397e9f'?'#70bbef':'#b2c6d6'):color||'#283945';ctx.fillText(t,x,y)
     occupied.push([x,y,t.length*size/2,size/2])
   }
 
@@ -1965,6 +1967,7 @@ function draw(){
     const transfer=via.length>1
     const r=transfer?9:z<.032?4.6:6.4
     const c=S.lines[via[0]]?.color||editing?.color||COLORS[0]
+    if(night)litStop(ctx,x,y,r,c)
     circle(ctx,x,y,r+1.8,'white')
     circle(ctx,x,y,r,'white',transfer?'#1d3440':c,transfer?3.5:3)
     if(transfer)circle(ctx,x,y,3,'#1d3440')
@@ -2028,9 +2031,9 @@ function draw(){
     if(z>.036){
       ctx.font='500 '+(size-4)+'px "Microsoft YaHei",sans-serif'
       ctx.textAlign='center';ctx.textBaseline='middle'
-      ctx.strokeStyle='#fffefa';ctx.lineWidth=3.2;ctx.lineJoin='round'
+      ctx.strokeStyle=night?'#0a1825':'#fffefa';ctx.lineWidth=3.2;ctx.lineJoin='round'
       ctx.strokeText(sub,x,y+size*.82)
-      ctx.fillStyle='#8a6a3c';ctx.fillText(sub,x,y+size*.82)
+      ctx.fillStyle=night?'#e3bc83':'#8a6a3c';ctx.fillText(sub,x,y+size*.82)
     }
     mapLabels.push({p:t,x,y,w:a});names.add(t.name)
   }
@@ -2200,6 +2203,7 @@ function update(){
   livePanel();finishButton();updateCity()
   $('km').textContent=S.lines.reduce((a,l)=>a+lenOf(l),0).toFixed(1)
   const t=S.minute%1440
+  syncLight(t)
   $('clock').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')
   $('day').textContent=S.era?date6():'第 '+S.day+' 天'
   if($('loadv'))$('loadv').textContent=pct(maxLoad())
@@ -2273,6 +2277,7 @@ function injectUI(){
     if(showLand)toast('用地为模拟估算 · 再点可关闭')
   }
   $('tools').appendChild(a)
+  lightControl()
 
   const pr=document.createElement('div')
   pr.id='probe'

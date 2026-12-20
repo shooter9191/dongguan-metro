@@ -43,6 +43,7 @@ function storyPopup(done){
  modal('城市来信 · '+s.queue.length+' 件','<section class="dash6"><small>'+date6(item.period)+'</small><h2>'+esc(item.title)+'</h2><p>'+esc(item.text)+'</p>'+
   (choice?row6('接受后立即到账',money6(item.offer))+row6('冠名代价','口碑 −'+CITY_NEWS.rating):item.cash?row6('已结算',money6(item.cash)):'')+
   '</section><div class="row">'+(choice?btn6('declineStory','保留原名'):'')+btn6('readStory',choice?'接受投资':s.queue.length>1?'下一封':'查看结算',true)+'</div>')
+ $('exit').onclick=done
  const read=accept=>{
   if(s.queue[0]!==item)return
   if(accept&&choice){
@@ -50,7 +51,9 @@ function storyPopup(done){
    S.city.rating=Math.max(FIN.minRating,S.city.rating-CITY_NEWS.rating)
    toast('已到账 '+money6(item.offer)+'，计入本月投资收入')
   }
-  s.queue.shift();save();update();storyPopup(done)
+  s.queue.shift();save();update()
+  if($('event6'))$('event6').textContent=s.queue.length?'城市来信 · '+s.queue.length:'推进到下一事件'
+  storyPopup(done)
  }
  $('readStory').onclick=()=>read(true)
  if(choice)$('declineStory').onclick=()=>read(false)

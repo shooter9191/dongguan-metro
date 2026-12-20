@@ -9,6 +9,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  const ev=f=>p.evaluate(f)
  const results=await ev(()=>{
   enter6(2017)
+  S.era.story.left=1000 // 统一运营基线，事件另测
   const l=S.lines[0],km=lenOf(l)
   const stats={km,cost:buildCost(km,l.stops.length)/(1+FIN.inflation)**2}
   const commute=offers6[2]

@@ -52,7 +52,8 @@ function bind6(){
  if($('access6'))$('access6').onclick=accessPanel
  $('refs6').onclick=refs6
  $('auto6').onclick=managementPanel
- $('event6').onclick=()=>skip6('event')
+ $('event6').onclick=()=>S.era.story.queue.length?showSettlement():skip6('event')
+ if(S.era.story.queue.length)$('event6').textContent='城市来信 · '+S.era.story.queue.length
  $('month6').onclick=()=>skip6(false)
  $('finish6').disabled=!S.era.jobs.length
  $('finish6').onclick=()=>skip6(true)
@@ -78,8 +79,8 @@ async function skip6(finish){
  if(!paused)pace(0)
  list();home();showSettlement(news)
 }
-function showSettlement(news=S.last.news){
- if(S.era.story.queue.length)return storyPopup(()=>showSettlement(news))
+function showSettlement(news=S.last.news,skipLetters=false){
+ if(!skipLetters&&S.era.story.queue.length)return storyPopup(()=>showSettlement(news,true))
  const h=S.last
  if(!h?.opening)return ledger6(h,news)
  const projects=h.opened.map(id=>offers6.find(p=>p.id===id)).filter(p=>p&&!agreement(p).done)
@@ -114,7 +115,7 @@ function draw6(){
   ctx.stroke()
  }
  if(S.era.showPlan){
-  for(const r of references6())draw(r.points,r.rail&&S.era.month>=r.date?'#027d8a':'#526b87b8',[6,6])
+  for(const r of references6())draw(r.points,r.rail&&S.era.month>=r.date?(night?'#52bac6':'#027d8a'):(night?'#82a1c3aa':'#526b87b8'),[6,6])
   if(gmSigned())draw(gmProject.route,'#684f96',[8,5])
  }
  for(const j of S.era.jobs)draw(j.ids.map(id=>j.stations[id]||S.stops[id]),'#d7771d',[10,3])
@@ -123,7 +124,7 @@ function draw6(){
   draw(p.route,'#097464',[4,4])
   for(const pt of p.route){
    ctx.beginPath();ctx.arc(X(pt.x),Y(pt.y),5,0,Math.PI*2);ctx.fillStyle='#097464';ctx.fill()
-   ctx.fillStyle='#123b3d';ctx.font='bold 12px sans-serif';ctx.fillText(pt.name,X(pt.x)+7,Y(pt.y)-6)
+   ctx.fillStyle=night?'#aaf8e5':'#123b3d';ctx.font='bold 12px sans-serif';ctx.fillText(pt.name,X(pt.x)+7,Y(pt.y)-6)
   }
  }
  ctx.restore()
@@ -197,18 +198,16 @@ function bankButtons(q){
 function bindBank(refresh){
  if($('relief6'))$('relief6').onclick=()=>confirmRelief(refresh)
  if($('repay6'))$('repay6').onclick=()=>repayment(refresh)
- {
-  const id='borrow6',delta=FIN.loanStep
-  $(id).disabled=delta>0?S.era.debt>=FIN.credit:S.era.debt<-delta||cash6()<-delta
-  $(id).onclick=()=>{
-   const {interest,operating,risky}=loanPreview(delta)
-   if(delta>0&&(S.era.debt+delta>=FIN.confirmDebt||risky)){
-    modal('确认增加负债',row6('借后本金',money6(S.era.debt+delta))+row6('借后月息',fmtCash(interest))+row6('上月息前结余',fmtCash(operating))+
-      (risky?'<p class="tip">月息高于经营结余，建议缩短本期或等资金到账。</p>':'')+btn6('confirmDebt','确认贷款 '+money6(delta),true))
-    $('exit').onclick=refresh
-    $('confirmDebt').onclick=()=>{bank6(delta);refresh()}
-   }else{bank6(delta);refresh()}
-  }
+ const delta=FIN.loanStep
+ $('borrow6').disabled=S.era.debt+delta>FIN.credit
+ $('borrow6').onclick=()=>{
+  const {interest,operating,risky}=loanPreview(delta)
+  if(S.era.debt+delta>=FIN.confirmDebt||risky){
+   modal('确认增加负债',row6('借后本金',money6(S.era.debt+delta))+row6('借后月息',fmtCash(interest))+row6('上月息前结余',fmtCash(operating))+
+    (risky?'<p class="tip">月息高于经营结余，建议缩短本期或等资金到账。</p>':'')+btn6('confirmDebt','确认贷款 '+money6(delta),true))
+   $('exit').onclick=refresh
+   $('confirmDebt').onclick=()=>{bank6(delta);refresh()}
+  }else{bank6(delta);refresh()}
  }
 }
 function preview6(e){
