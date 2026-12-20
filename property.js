@@ -4,14 +4,15 @@ const TOD={
  tiers:[
   {name:'小型商铺',cost:1,months:3,gain:.025,extra:5},
   {name:'社区商场',cost:3,months:6,gain:.05,extra:0},
-  {name:'综合商业体',cost:6,months:9,gain:.08,extra:9}
+  {name:'综合商业体',cost:6,months:9,gain:.08,extra:9},
+  {name:'站内铺位出租',cost:.01,months:1,gain:.01,extra:0,lease:5}
  ] // 亿元、建设月数、本站客流增幅、额外回本月数
 }
 function propertyQuote(id,tier){
  const {pop,job}=localStats(S.stops[id],TOD.radius)
  const plan=TOD.tiers[tier]
  const density=Math.min(1,(pop+job)/TOD.dense)
- const payback=Math.min(TOD.slowest,Math.round(TOD.slowest-(TOD.slowest-TOD.fastest)*density)+plan.extra)
+ const payback=plan.lease??Math.min(TOD.slowest,Math.round(TOD.slowest-(TOD.slowest-TOD.fastest)*density)+plan.extra)
  const asset=S.era.properties[id]
  const income=asset?.tier===tier?asset.income:Math.ceil(plan.cost*FIN.yuan/(payback-plan.months))
  return {...plan,tier,payback,income,pop:Math.round(pop),job:Math.round(job)}

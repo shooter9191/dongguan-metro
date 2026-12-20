@@ -55,6 +55,17 @@ function crossMarket(l){
  const hub=S.era.month>=gmBranch[1].date?points.findIndex(p=>near6(p,gmProject.route.at(-1))):-1
  return {hub,south,factor:GM.min+GM.range*Math.min(1,density/GM.dense)}
 }
+function gmAdvance(p,c){
+ const start=c.weights.findIndex(Boolean)
+ if(start<0)return ''
+ const end=start<p.split?p.split:p.route.length-1
+ const pts=p.route.slice(start,end+1).map(t=>S.stops[SID.find(id=>near6(t,S.stops[id]))]||t)
+ const cost=gmBudget(pts,pts.filter(t=>p.route.includes(t))).cost
+ const weight=c.weights.slice(start,end).reduce((a,b)=>a+b,0)
+ const eligible=c.credits.slice(start,end).reduce((a,b)=>a+b,0)*Math.min(1,cost/weight)
+ return row6('首期至'+esc(p.route[end].name)+'预计自垫',money6(cost-Math.min(c.cap*FIN.first,eligible)))+
+  '<small>开工预拨 30%，首段通车验收再拨 40%，余款按核准支出结清。未使用的专项款只能抵扣本项目工程，不能还债。</small>'
+}
 function gmInfo(c){
  return '<p class="result6">游戏设定 · 深圳侧造价 × '+GM.premium+'，深圳分担该侧核准价的 '+ratio6(c.remoteRate??GM.share)+'。东莞侧补助 '+ratio6(c.localRate)+'。2025 年 9 月起可在光明城接驳深圳 6 号线支线。</p>'
 }

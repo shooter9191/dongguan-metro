@@ -42,6 +42,24 @@ function pressurePanel(q){
  (e.restructured?'<p>重组本金 '+money6(e.restructured)+'，利息最多收取息前经营结余的 40%。新借款按原利率计息。</p>':'')+
  (canRescue()?btn6('relief6','申请政府救助与债务重组',true):e.aidUntil>e.month?'<p>救助期至 '+date6(e.aidUntil-1)+'，新项目补助下调 10 个百分点。</p>':e.debt?'<small>可用资金为负且连续亏损 3 个月可申请政府救助。</small>':'')
 }
+function repayment(refresh){
+ const limit=Math.floor(Math.max(0,Math.min(S.era.debt,cash6()))*100+1e-7)/100
+ modal('灵活还款',row6('可还本金',money6(limit))+
+  '<label>还款金额（亿）<input id="amount6" type="number" inputmode="decimal" min="0.01" step="0.01" max="'+limit+'" value="'+Math.min(1,limit)+'"></label>'+
+  '<p id="savings6"></p>'+btn6('pay6','确认还款',true))
+ const input=$('amount6')
+ $('exit').onclick=refresh
+ input.oninput=()=>{
+  const amount=input.valueAsNumber
+  const valid=input.checkValidity()&&amount>0&&amount<=cash6()
+  $('pay6').disabled=!valid
+  const saved=valid?loanPreview(0).interest-loanPreview(-amount).interest:0
+  $('savings6').textContent=!valid?'请按 0.01 亿输入，不可超过可还本金。':
+   '按上月经营情况估算，本月可省利息 '+fmtCash(saved)+'。'+(saved===0?'重组利息已封顶，少量还本暂不降月息，保留现金可能更划算。':'')
+ }
+ input.oninput()
+ $('pay6').onclick=()=>{bank6(-input.valueAsNumber);refresh()}
+}
 function confirmRelief(refresh){
  modal('政府救助与债务重组','<p>补入 '+money6(RESCUE.cash-cash6())+'，可用资金恢复至 10 亿。原本金保留，旧债月息不超过当月息前经营结余的 40%，亏损时免息，不递延。</p><p>口碑扣 15 分，36 个月内新项目补助下调 10 个百分点，期间不能再次申请。新贷款照常计息。</p>'+btn6('confirmRelief','确认接受救助',true))
  $('exit').onclick=refresh

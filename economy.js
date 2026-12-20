@@ -46,7 +46,7 @@ function demand6(l){
  let gain=0
  const weights=l.stops.map(id=>{
   const {pop,job}=coverStats(id),p=S.stops[id]
-  const extra=(p.feeder?FIN.feederGain:0)+(p.gates?FIN.gatesGain:0)+propertyGain(id)+(p.factory||0)
+  const extra=(p.feeder?FIN.feederGain:0)+(p.gates?FIN.gatesGain:0)+propertyGain(id)+(p.factory||0)+(p.shuttle?ACCESS.gain:0)
   gain+=extra/n
   return Math.sqrt(1+pop+job)*(1+extra)
  })
@@ -112,6 +112,7 @@ function closeMonth(){
  }
  const period=e.month,opened=e.jobs.filter(j=>j.left===1).map(j=>j.project||null),opening=opened.length>0,news=settleWorks(period)
  finishProperty(news)
+ const reward=settleAccess(news)
  const story=settleStory(period)
  if(story)news.push('城市来信 · '+story.title)
  const decisions=manageMonth()
@@ -122,7 +123,7 @@ function closeMonth(){
  S.last={period,days,board:S.stat.board,rail:e.railTrips,left:S.stat.left,peak:S.stat.maxLoad,rev,sub,opCost,cover,total,property:e.property,interest,profit,spent:e.spent,received:e.received,borrowed:e.borrowed,news,rating:S.city.rating}
  const events=monthEvents(news)
  Object.assign(S.last,{opening,locked:S.money-cash6(),balance:S.money,available:cash6(),propertySpent:e.propertySpent||0,auto:e.auto,decisions,events})
- S.last.aid=e.aid||0
+ S.last.aid=e.aid||0;S.last.reward=reward
  S.last.story=story;S.last.investment=e.story.investment;e.story.investment=0
  S.last.opened=opened
  Object.assign(S.last,{crossTrips:e.crossTrips||0,crossRev:(e.crossRev||0)*days,branch:e.branch||0})

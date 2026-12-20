@@ -42,13 +42,14 @@ function enter6(year,data,level){
 function panel6(){
  const e=S.era,n=live6().filter(p=>!agreement(p)&&!assess6(p).ok).length
  return '<section class="dash6"><div class="row between"><b>'+date6()+'</b><small>口碑 '+S.city.rating+' · '+(S.last?.opCost?'上月票款覆盖率 '+ratio6(S.last.cover):'每月结算')+'</small></div>'+
- '<div class="row">'+btn6('projects6','政府项目'+(n?' · '+n:''),true)+btn6('refs6','规划参考')+'</div>'+
+ '<div class="row">'+btn6('projects6','政府项目'+(n?' · '+n:''),true)+btn6('refs6','规划参考')+(S.lines.length?btn6('access6',e.access?'接驳试跑':'社区接驳'):'')+'</div>'+
  '<div class="row">'+btn6('auto6',e.auto==='off'?'智能托管':AUTO.modes[e.auto])+btn6('event6','推进到下一事件')+'</div>'+
  (e.jobs.length?e.jobs.map(j=>'<small>'+esc((j.stations[j.ids.at(-1)]||S.stops[j.ids.at(-1)]).name)+'方向 · 还需 '+j.left+' 个月</small>').join(''):'')+
  '<div class="row">'+btn6('month6','推进到下个月')+btn6('finish6','推进到下一段完工')+'</div></section>'
 }
 function bind6(){
  $('projects6').onclick=projects6
+ if($('access6'))$('access6').onclick=accessPanel
  $('refs6').onclick=refs6
  $('auto6').onclick=managementPanel
  $('event6').onclick=()=>skip6('event')
@@ -151,9 +152,9 @@ function projects6(){
   const busy=e.jobs.some(j=>j.project===p.id)
   const reached=p.targets.map((t,i)=>(a.met[i]?'✓ ':'○ ')+t.name).join(' → ')
   return '<section class="card6">'+row6(p.name,status)+'<b>'+reached+'</b><p>'+p.type+' · '+(p.direct?'同一班地铁直达':'允许城际和换乘')+' · 限 '+p.limit+' 秒</p>'+
-   (p.id==='gm'?gmInfo(c):'')+
+   (p.id==='gm'?gmInfo(c)+(!signed?gmAdvance(p,c):''):'')+
    '<p class="result6">'+esc(a.text)+'</p><details><summary>参考走向与专项款</summary><p>'+names6(p.route)+(p.via?' → 换乘 '+names6(p.via):'')+'</p>'+
-   '<p>新增合规区段按核准价与开支较低者计。'+(c.match?'各期开工预拨本段专项的 95%，验收结清。':'开工预拨 30%，工程过半再拨 40%，验收结清。')+'已有工程和绕行增量不给补助。</p>'+
+   '<p>新增合规区段按核准价与开支较低者计。'+(c.match?'各期开工预拨本段专项的 95%，验收结清。':c.nodes||!signed&&p.id==='gm'?'开工预拨 30%，首段验收拨 40%，全线验收结清。':'开工预拨 30%，工程过半再拨 40%，验收结清。')+'已有工程和绕行增量不给补助。</p>'+
    c.paid.map(x=>row6(x.stage+' · '+date6(x.month),money6(x.amount))).join('')+'</details>'+
    row6(date6(c.deadline)+' 到期',ratio6(c.rate)+' · 上限 '+money6(c.cap))+
    (c.match?row6('北段完工配套 · 直接抵工程款',ratio6(c.match)):'')+
@@ -191,11 +192,13 @@ function place6(p,end,manual){
  planner();fit(pts);dirty=true
 }
 function bankButtons(q){
- return pressurePanel(q)+'<div class="row">'+btn6('borrow6','贷款 10 亿')+btn6('repay6','还款 10 亿')+'</div><small>年息 4.8% · 本金 '+money6(S.era.debt)+' / '+FIN.credit+' 亿 · 每月付息，可随时还本</small>'
+ return pressurePanel(q)+'<div class="row">'+btn6('borrow6','贷款 10 亿')+(S.era.debt?btn6('repay6','灵活还款'):'')+'</div><small>年息 4.8% · 本金 '+money6(S.era.debt)+' / '+FIN.credit+' 亿 · 每月付息，可随时还本</small>'
 }
 function bindBank(refresh){
  if($('relief6'))$('relief6').onclick=()=>confirmRelief(refresh)
- for(const [id,delta] of [['borrow6',FIN.loanStep],['repay6',-FIN.loanStep]]){
+ if($('repay6'))$('repay6').onclick=()=>repayment(refresh)
+ {
+  const id='borrow6',delta=FIN.loanStep
   $(id).disabled=delta>0?S.era.debt>=FIN.credit:S.era.debt<-delta||cash6()<-delta
   $(id).onclick=()=>{
    const {interest,operating,risky}=loanPreview(delta)
@@ -237,6 +240,7 @@ function ledger6(h=S.last,news=[...new Set([...(h?.news||[]),...(h?.events||[])]
  row6('政府补差',fmtCash(h.sub))+row6('贷款利息',fmtCash(h.interest))+row6('经营现金净额',fmtCash(h.profit))+
  (h.story?row6(esc(h.story.title),h.story.cash?money6(h.story.cash):'城市动态')+'<p>'+esc(h.story.text)+'</p>':'')+
  (h.investment?row6('冠名投资收入',money6(h.investment)):'')+
+ (h.reward?row6('接驳改善奖励',money6(h.reward)):'')+
  (h.aid?row6('救助注资',money6(h.aid)):'')+
  row6('建设支出 / 专项到账',money6(h.spent)+' / '+money6(h.received))+
  (h.propertySpent?row6('其中站区物业投资',money6(h.propertySpent)):'')+row6('借还净额',money6(h.borrowed))+

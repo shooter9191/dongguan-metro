@@ -15,11 +15,18 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    list();return [before,S.lines.length,live6().some(q=>q.id==='gm')]
   })
   assert.deepEqual(hidden,[1,1,true])
-  await tap('projects6');await tap('sign-gm')
+  await tap('projects6');assert.match(await p.innerText('#dialog'),/预计自垫/);await tap('sign-gm')
   for(let i=0;i<2;i++){
    await tap('plan-gm');await tap('open')
    for(let j=0;j<20&&await p.isDisabled('#startWork');j++){await tap('borrow6');if(await p.isVisible('#confirmDebt'))await tap('confirmDebt')}
    await tap('startWork');await tap('finish6');await p.waitForSelector('#monthSummary')
+   if(!i)assert.ok(await ev(()=>{
+    const c=agreement(gmProject),locked=locked6(c)
+    if(!c.nodes||c.paid.length!==2||locked<=0)return false
+    const before=S.money
+    bank6(-(cash6()+.01))
+    return S.money===before
+   }))
    await tap('exit');await tap('projects6')
   }
   await tap('claim-gm');await tap('exit')

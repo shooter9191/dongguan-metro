@@ -35,7 +35,8 @@ function quote6(p){
 }
 function sign6(p){
  if(agreement(p)||!live6().includes(p)||p.major&&S.city.rating<FIN.majorRating)return
- S.era.contracts[p.id]=quote6(p)
+ const c=S.era.contracts[p.id]=quote6(p)
+ if(p.id==='gm')c.nodes=true
  save()
 }
 function progress6(c){
@@ -74,9 +75,11 @@ function grant6(c,news){
   return
  }
  if(!c.paid.length)record6(c,'开工',c.cap*FIN.first)
- if(progress6(c)>=FIN.half&&!c.paid.some(x=>x.stage==='进度')){
+ // 老合同仍按过半拨款，新签跨市合同须有实际完工段。
+ const milestone=c.nodes?c.parts.some(x=>x.progress===1):progress6(c)>=FIN.half
+ if(milestone&&!c.paid.some(x=>x.stage==='进度')){
   const amount=c.cap*FIN.middle
-  record6(c,'进度',amount);news.push('过半拨款 +'+money6(amount))
+  record6(c,'进度',amount);news.push((c.nodes?'首段验收拨款 +':'过半拨款 +')+money6(amount))
  }
 }
 function claim6(p,news=[],persist=true){
@@ -148,8 +151,8 @@ function settleWorks(period){
 }
 function bank6(delta){
  const e=S.era
- if(delta+e.debt>FIN.credit||e.debt+delta<0||cash6()+delta<0&&delta<0)return
- e.debt+=delta;e.borrowed+=delta;S.money+=delta
+ if(!Number.isFinite(delta)||delta+e.debt>FIN.credit||e.debt+delta<0||cash6()+delta<0&&delta<0)return
+ e.debt=Math.round((e.debt+delta)*100)/100;e.borrowed+=delta;S.money+=delta
  if(e.restructured)e.restructured=Math.min(e.restructured,e.debt)
  save();update()
 }
