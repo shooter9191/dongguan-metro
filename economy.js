@@ -102,6 +102,7 @@ function closeMonth(){
  S.city.runCost=0
  const cover=opCost?rev/opCost:0,total=opCost?(rev+e.property+mall)/opCost:0
  const sub=Math.max(0,opCost-rev-e.property-mall)*FIN.relief
+ const risk=health7()
  const interest=loanCost(e.debt,rev+e.property+mall+sub-opCost)
  const profit=rev+e.property+mall+sub-opCost-interest
  S.money+=profit/FIN.yuan
@@ -109,8 +110,9 @@ function closeMonth(){
   const crowded=S.stat.left>FIN.crowd*S.stat.board
   e.low=clamp(e.low+(cover<FIN.tight?1:-1),0,FIN.maxLow)
   e.strong=cover>FIN.excellent
-  S.city.rating=clamp(S.city.rating+(cover<FIN.tight?FIN.bad:cover>=FIN.healthy?FIN.good:0)+(crowded?FIN.bad:0),FIN.minRating,100)
+  S.city.rating=clamp(S.city.rating+(cover<FIN.tight?FIN.bad:cover>=FIN.healthy?FIN.good:0)+(crowded?FIN.bad:0),Math.min(FIN.minRating,S.city.rating),risk.cap)
  }
+ S.city.rating=Math.min(S.city.rating,risk.cap)
  const period=e.month,opened=e.jobs.filter(j=>j.left===1).map(j=>j.project||null),opening=opened.length>0,news=settleWorks(period)
  if(opening){
   sound7('open')
@@ -126,7 +128,7 @@ function closeMonth(){
  if(e.month%FIN.months===0)dirty=baseDirty=true
  for(const p of live6())if(p.date===e.month)news.push('新项目 · '+p.name)
  for(const r of references6())if(r.rail&&r.date===e.month)news.push(r.name+' 开始接驳')
- S.last={period,mall,days,board:S.stat.board,rail:e.railTrips,left:S.stat.left,peak:S.stat.maxLoad,rev,sub,opCost,cover,total,property:e.property,interest,profit,spent:e.spent,received:e.received,borrowed:e.borrowed,news,rating:S.city.rating}
+ S.last={period,heavy:risk.heavy,relief:risk.relief,debtRatio:risk.ratio,mall,days,board:S.stat.board,rail:e.railTrips,left:S.stat.left,peak:S.stat.maxLoad,rev,sub,opCost,cover,total,property:e.property,interest,profit,spent:e.spent,received:e.received,borrowed:e.borrowed,news,rating:S.city.rating}
  const events=monthEvents(news)
  Object.assign(S.last,{opening,locked:S.money-cash6(),balance:S.money,available:cash6(),propertySpent:e.propertySpent||0,auto:e.auto,decisions,events})
  S.last.aid=e.aid||0;S.last.reward=reward

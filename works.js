@@ -33,9 +33,33 @@ function quote6(p){
  const match=p.id==='south'&&north?.done&&!north.refused&&used6(north)>0?FIN.match:0
  return {weights,budget,rate:budget?cap/budget:rate,cap,localRate:rate,remoteRate,credits,match,deadline:S.era.month+p.term-1,parts:[],paid:[]}
 }
+// 与一键布站取同一首段，签约前只计算首期可抵扣的专项，不预支后续拨款。
+function signing7(p,c){
+ const start=c.weights.findIndex(Boolean)
+ if(start<0)return {blocked:false,html:''}
+ const end=start<p.split?p.split:p.route.length-1
+ const pts=p.route.slice(start,end+1).map(t=>S.stops[SID.find(id=>near6(t,S.stops[id]))]||t)
+ const fresh=pts.filter(t=>p.route.includes(t))
+ const km=pts.slice(1).reduce((n,b,i)=>n+span6(pts[i],b),0)
+ const cost=p.id==='gm'?gmBudget(pts,fresh).cost:buildCost(km,fresh.length)
+ const weight=c.weights.slice(start,end).reduce((a,b)=>a+b,0)
+ const approved=Math.min(weight,cost)
+ const eligible=p.id==='gm'?c.credits.slice(start,end).reduce((a,b)=>a+b,0)*approved/weight:approved*c.rate
+ const net=cost-(c.match?eligible*FIN.advance+approved*c.match:Math.min(c.cap*FIN.first,eligible))
+ const gap=Math.max(0,net-cash6()),amount=fundingAmount({gap})
+ const blocked=amount+S.era.debt>FIN.credit
+ const text=blocked?'资金缺口 '+money6(gap)+'，剩余授信不足，暂不能签约。先积累租金或偿还本金。':
+  amount?'需贷款 '+money6(amount)+'，借后月息约 '+fmtCash(loanPreview(amount).interest):'无需贷款，预计剩 '+money6(cash6()-net)
+ const html=row6('首期至'+esc(p.route[end].name)+'预计自垫',money6(net))+
+  '<p class="'+(gap?'tip':'result6')+'">'+text+'</p>'+
+  (p.id==='gm'?'<small>首段通车验收再拨 40%。未用专项款只抵工程款，不能还债。</small>':'')
+ return {blocked,net,gap,html}
+}
 function sign6(p){
- if(agreement(p)||!live6().includes(p)||p.major&&S.city.rating<FIN.majorRating)return
- const c=S.era.contracts[p.id]=quote6(p)
+ if(agreement(p)||!live6().includes(p)||p.major&&Math.min(S.city.rating,health7().cap)<FIN.majorRating)return
+ const c=quote6(p)
+ if(signing7(p,c).blocked)return
+ S.era.contracts[p.id]=c
  if(p.id==='gm')c.nodes=true
  save()
 }
@@ -155,5 +179,6 @@ function bank6(delta){
  if(!Number.isFinite(delta)||delta+e.debt>FIN.credit||e.debt+delta<0||cash6()+delta<0&&delta<0)return
  e.debt=Math.round((e.debt+delta)*100)/100;e.borrowed+=delta;S.money+=delta
  if(e.restructured)e.restructured=Math.min(e.restructured,e.debt)
+ S.city.rating=Math.min(S.city.rating,health7().cap)
  save();update()
 }

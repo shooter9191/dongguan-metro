@@ -147,20 +147,21 @@ function projects6(){
  '<p>圈内 650 米算覆盖。时间含首班候车、行驶、停站、换乘步行及再次候车。按间隔的一半估计候车。</p>'+
  contracts6().sort((a,b)=>Number(assess6(a).ok&&!agreement(a))-Number(assess6(b).ok&&!agreement(b))).map(p=>{
   const a=assess6(p),signed=agreement(p),c=signed||quote6(p)
+  const check=!signed&&signing7(p,c)
   const status=(p.early?(year6()<FIN.baseYear?'游戏虚构 · ':'历史合同 · '):'')+(c.refused?'已放弃':c.done?'已验收':c.late?'已延期':signed?'已签约':p.type)
   if(c.refused)return row6(p.name,status)
   const span=signed&&nextSpan6(p)
   const busy=e.jobs.some(j=>j.project===p.id)
   const reached=p.targets.map((t,i)=>(a.met[i]?'✓ ':'○ ')+t.name).join(' → ')
   return '<section class="card6">'+row6(p.name,status)+'<b>'+reached+'</b><p>'+p.type+' · '+(p.direct?'同一班地铁直达':'允许城际和换乘')+' · 限 '+p.limit+' 秒</p>'+
-   (p.id==='gm'?gmInfo(c)+(!signed?gmAdvance(p,c):''):'')+
+   (p.id==='gm'?gmInfo(c):'')+(check?check.html:'')+
    '<p class="result6">'+esc(a.text)+'</p><details><summary>参考走向与专项款</summary><p>'+names6(p.route)+(p.via?' → 换乘 '+names6(p.via):'')+'</p>'+
    '<p>新增合规区段按核准价与开支较低者计。'+(c.match?'各期开工预拨本段专项的 95%，验收结清。':c.nodes||!signed&&p.id==='gm'?'开工预拨 30%，首段验收拨 40%，全线验收结清。':'开工预拨 30%，工程过半再拨 40%，验收结清。')+'已有工程和绕行增量不给补助。</p>'+
    c.paid.map(x=>row6(x.stage+' · '+date6(x.month),money6(x.amount))).join('')+'</details>'+
    row6(date6(c.deadline)+' 到期',ratio6(c.rate)+' · 上限 '+money6(c.cap))+
    (c.match?row6('北段完工配套 · 直接抵工程款',ratio6(c.match)):'')+
    (signed?row6('核准进度 '+ratio6(progress6(c)),'到账 '+money6(issued6(c)))+row6('待合规工程抵扣',money6(locked6(c))):'')+
-   (c.done?'':!signed&&a.ok?'<small>现有线路已达标，无新增工程款。</small>':!signed?'<div class="row">'+(p.major&&S.city.rating<FIN.majorRating?'口碑不足':btn6('sign-'+p.id,'签约',true))+btn6('reject-'+p.id,'放弃')+'</div>':
+   (c.done?'':!signed&&a.ok?'<small>现有线路已达标，无新增工程款。</small>':!signed?'<div class="row">'+(check.blocked?'资金不足':p.major&&Math.min(S.city.rating,health7().cap)<FIN.majorRating?'口碑不足':btn6('sign-'+p.id,'签约',true))+btn6('reject-'+p.id,'放弃')+'</div>':
    busy?'<p>施工中，可在主面板推进到完工。</p>':
    (a.ok?btn6('claim-'+p.id,'验收并领款',true):'')+
    (span?'<label>本期终点<select id="cut-'+p.id+'">'+p.route.map((t,i)=>i<=span.start?'':'<option value="'+i+'" '+(span.end===i?'selected':'')+'>'+t.name+'</option>').join('')+'</select></label><small id="hint-'+p.id+'">'+phaseHint(p,span.end)+'</small><div class="row">'+btn6('plan-'+p.id,'新手推荐 · 一键布站',true)+btn6('alter-'+p.id,'自选走向')+'</div>':''))+'</section>'
@@ -231,9 +232,10 @@ function preview6(e){
 function ledger6(h=S.last,news=[...new Set([...(h?.news||[]),...(h?.events||[])])]){
  const e=S.era
  modal('月报与运营','<div id="monthSummary">'+(h?
- '<select id="period6">'+S.hist.map((r,i)=>'<option value="'+i+'" '+(h===r?'selected':'')+'>'+date6(r.period)+' · '+(r.opCost?grade6(r.cover):r.opening||r.news?.some(s=>s.includes('已通车'))?'本月通车，下月计收':'尚未运营')+'</option>').reverse().join('')+'</select>'+
+ '<select id="period6">'+S.hist.map((r,i)=>'<option value="'+i+'" '+(h===r?'selected':'')+'>'+date6(r.period)+' · '+(r.opCost?grade7(r):r.opening||r.news?.some(s=>s.includes('已通车'))?'本月通车，下月计收':'尚未运营')+'</option>').reverse().join('')+'</select>'+
  '<div class="dash6"><small>当月经营盈亏</small><h2>'+(h.profit>0?'+':'')+fmtCash(h.profit)+'</h2><b>'+date6(h.period)+'票款覆盖率 '+(h.opCost?ratio6(h.cover):'—')+'</b><small>当月总覆盖率 '+ratio6(h.total)+' · 日均 '+nf(h.board)+' 人次 · 城际接驳 '+nf(h.rail)+'</small></div>'+
  (result7(h)?'<p class="tip">'+result7(h)+'</p>':'')+
+ (h.debtRatio!=null?row6('经营评级 · 负债率',grade7(h)+' · '+ratio6(h.debtRatio)):'')+
  row6('高峰最满区段 / 日滞留',ratio6(h.peak)+' / '+nf(h.left)+' 人次')+
  row6('票价收入',fmtCash(h.rev))+row6('站区物业收入',fmtCash(h.property))+(h.mall?row6('商场租金',fmtCash(h.mall)):'')+row6('运营成本',fmtCash(h.opCost))+
  (h.crossTrips?row6('跨市日均 / 其中跨市月票款',nf(h.crossTrips)+' 人次 / '+fmtCash(h.crossRev))+row6('光明城接驳日均（外部票款除外）',nf(h.branch)+' 人次'):'')+
