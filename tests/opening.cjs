@@ -34,6 +34,8 @@ const file=v=>require('url').pathToFileURL(require('path').resolve('DongguanMetr
    const ratio=S.last.mall/S.last.opCost,amount=rent7(),cash=S.money,cost=mallCost()
    if(!expandMall()||Math.abs(S.money-cash+cost)>1e-7)throw Error('地块扩建')
    result.push([y,ratio,base,amount,rent7()/amount])
+   const first=rent7()
+   if(!expandMall()||!expandMall()||expandMall()||Math.abs(rent7()/first-1.96)>.001)throw Error('扩建上限或租金错误')
   }
   enter(true);if(S.mall)throw Error('挑战发放资产')
   enter(false);if(!S.mall)throw Error('沙盒缺少资产')

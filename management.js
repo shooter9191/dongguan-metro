@@ -7,7 +7,7 @@ const AUTO={
 }
 function restoreEra(e){
  // 旧存档从续玩月份开始计时，不回放历史奖励。
- e.schema=63;e.story??=storyState()
+ e.schema=70;e.story??=storyState()
  e.auto??='off';e.properties??={};e.property??=0
 }
 function scheduleFor(l,stats,policy){

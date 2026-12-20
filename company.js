@@ -34,7 +34,7 @@ function liveStarter(){
 function rent7(tenant=S.mall.tenant,level=S.mall.level){
  const m=S.mall,month=S.era?S.era.month:Math.floor((S.day-1)/MALL.days)
  const factor=tenant===2?([0,1,6,9,11].includes(month%12)?1.45:.65):MALL.tenants[tenant].rent
- return Math.round(m.base*factor*(1+m.links*MALL.link)*(1+level*MALL.raise))
+ return Math.round(m.base*factor*(1+m.links*MALL.link)*(1+MALL.raise)**level)
 }
 function mallLinks(){
  const m=S.mall
@@ -62,7 +62,7 @@ function mallPanel(){
  const refresh=()=>{list();mallPanel()}
  const max=m.level>=k.levels,lack=!S.free&&spendable()<price
  modal('鸿福里 · 商场经营','<section class="estate"><small>预计月租 · '+k.tenants[m.tenant].name+'</small><h2>'+fmtCash(rent7())+'</h2><span>'+(S.era?'每月自动收租':'按 30 天折算，每天入账 '+fmtCash(rent7()/k.days))+' · 商圈加成 '+ratio6(m.links*k.link)+'</span></section>'+
- '<p>新接通一个换乘站或重点商圈，基础租金增加 7%，最多五站。商场和独立站区物业分别记账。</p>'+
+ '<p>每次扩建加租 40%，最多三期。每接通一个换乘站或重点商圈，基础租金增加 7%，最多五站。商场与站区物业分开记账。</p>'+
  '<div class="row">'+k.tenants.map((t,i)=>btn6('tenant'+i,t.name,m.tenant===i)).join('')+'</div><p>'+k.tenants[m.tenant].tip+'。切换立即影响客流，结算按当期租户收租。</p>'+
  row6('上盖地块 · '+(m.level?'已建 '+m.level+' 期':'待开发'),max?'已建满':money6(price))+
  (max?'':row6('扩建后预计月租',fmtCash(rent7(m.tenant,m.level+1)))+btn6('expand7',lack?'资金不足':'扩建上盖 · 增加一档租金'))+

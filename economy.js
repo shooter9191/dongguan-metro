@@ -33,7 +33,7 @@ function share6(){
  return Math.max(FIN.minShare,FIN.share-e.low*FIN.lowPenalty-propertyShare*TOD.shareCut-(e.aidUntil>e.month?RESCUE.cut:0)-(e.strong?0:Math.max(0,year6()-FIN.baseYear)*FIN.decline+km*FIN.scale))
 }
 function eraState(start,difficulty){
- return {schema:63,story:storyState(),start,difficulty,month:stamp(start),jobs:[],contracts:{},low:0,strong:false,debt:0,property:0,properties:{},auto:'off',spent:0,received:0,borrowed:0,railTrips:0,showPlan:true}
+ return {schema:70,story:storyState(),start,difficulty,month:stamp(start),jobs:[],contracts:{},low:0,strong:false,debt:0,property:0,properties:{},auto:'off',spent:0,received:0,borrowed:0,railTrips:0,showPlan:true}
 }
 // 高峰曲线归一化，逐分钟投放整批人次，避免低流量线路取整为零。
 const demandCache=new WeakMap()

@@ -10,7 +10,7 @@ const url=name=>require('url').pathToFileURL(require('path').resolve('DongguanMe
   const out=await p.evaluate(old=>{
    const prior=JSON.parse(old)
    enter6(2017,prior)
-   const migrated=S.money===prior.money&&S.era.schema===63&&!S.era.story.queue.length
+   const migrated=S.money===prior.money&&S.era.schema===70&&!S.mall&&!S.era.story.queue.length
    const run=enabled=>{
     enter6(2017,JSON.parse(old))
     S.era.auto='cover';S.era.story=storyState(42)
