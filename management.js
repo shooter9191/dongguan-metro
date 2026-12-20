@@ -3,7 +3,7 @@ const AUTO={
  reserve:5, horizon:24, notice:3, // 亿元、安全快进月数、到期提前月数
  cars:[3,4,6,8],seconds:[120,180,240,300,360,420,600],
  modes:{off:'手动运营',cover:'覆盖率优先',riders:'客流优先'},
- cover:{peak:.44,maxWait:420},riders:{peak:.30,maxWait:240} // 目标最高满载率、最长间隔秒
+ cover:{peak:.44,maxWait:420},riders:{peak:.30,maxWait:240,floor:.38,quiet:300} // 目标最高满载率、间隔秒、低负荷下限
 }
 function restoreEra(e){
  e.auto??='off';e.properties??={};e.property??=0
@@ -11,9 +11,10 @@ function restoreEra(e){
 function scheduleFor(l,stats,policy){
  // 峰值按编组、间隔和等车时长引起的客流变化换算。滞留客不能被当作需求消失。
  const pressure=stats.peak*(1+(stats.left||0)/Math.max(1,stats.rides))
+ if(policy.floor&&!stats.left&&stats.peak<policy.floor)return {cars:l.cars,headway:policy.quiet}
  let best=null
  for(const headway of AUTO.seconds){
-  if(headway>policy.maxWait)continue
+   if(headway>policy.maxWait)continue
   for(const cars of AUTO.cars){
    const peak=pressure*l.cars/cars*(headway/l.headway)**(1-FIN.waitLoss)
    const cost=runCost6(1,cars,headway)
@@ -63,7 +64,7 @@ function managementPanel(){
  modal('智能托管','<p>每月结算后按本线高峰满载率和滞留调整下月班次，月报记录理由。手动修改编组或间隔即可接管全网。</p>'+
   Object.entries(AUTO.modes).map(([id,title])=>'<section class="card6">'+
    btn6('mode-'+id,(current===id?'当前 · ':'')+title,current===id)+
-   '<small>'+({off:'保持当前设置。仍会在项目到期前提醒。',cover:'控制行车成本，最长 7 分钟一班，目标峰值不高于 44%。',riders:'目标峰值 30%，目标间隔不超过 4 分钟，连续两月同向再改编组。'})[id]+'</small></section>').join('')+
+   '<small>'+({off:'保持当前设置。仍会在项目到期前提醒。',cover:'控制行车成本，最长 7 分钟一班，目标峰值不高于 44%。',riders:'低于 38% 且无滞留时放宽间隔，连续两月同向再改编组。'})[id]+'</small></section>').join('')+
   '<p>不会自动签约、投资、贷款或开工。票价由你决定。新项目、通车、物业竣工、到期前 3 个月和可用资金不足 5 亿时，事件快进会停下。一次最多推进 24 个月。</p>')
  for(const id of Object.keys(AUTO.modes))$('mode-'+id).onclick=()=>{
   S.era.auto=id;S.era.pending={};save();dlg.close();list()

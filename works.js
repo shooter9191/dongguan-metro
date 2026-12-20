@@ -28,7 +28,9 @@ function quote6(p){
  })
  const budget=weights.reduce((s,v)=>s+v,0)
  const cap=p.id==='gm'?credits.reduce((s,v)=>s+v,0):budget*rate
- return {weights,budget,rate:budget?cap/budget:rate,cap,localRate:rate,credits,deadline:S.era.month+p.term-1,parts:[],paid:[]}
+ const north=S.era.contracts.north
+ const match=p.id==='south'&&north?.done&&!north.refused&&used6(north)>0?FIN.match:0
+ return {weights,budget,rate:budget?cap/budget:rate,cap,localRate:rate,credits,match,deadline:S.era.month+p.term-1,parts:[],paid:[]}
 }
 function sign6(p){
  if(agreement(p)||!live6().includes(p)||p.major&&S.city.rating<FIN.majorRating)return
@@ -65,6 +67,11 @@ function record6(c,stage,amount){
 const tail6=c=>c.late&&S.era.difficulty==='hard'?0:c.late&&S.era.difficulty==='normal'?FIN.lateCut:1
 function grant6(c,news){
  if(!c.budget||!c.parts.length||c.done||!tail6(c))return
+ if(c.match){
+  const part=c.parts.at(-1)
+  record6(c,'第 '+c.parts.length+' 期开工',part.amount*part.rate*FIN.advance)
+  return
+ }
  if(!c.paid.length)record6(c,'开工',c.cap*FIN.first)
  if(progress6(c)>=FIN.half&&!c.paid.some(x=>x.stage==='进度')){
   const amount=c.cap*FIN.middle
@@ -88,13 +95,14 @@ function workQuote(e){
  const cost=estimate6(e,{len,pts})
  const p=offers6.find(p=>p.id===e.project),c=p&&agreement(p)
  const part=p&&approval6(p,pts,cost)
- const first=part&&!c.paid.length&&tail6(c)?c.cap*FIN.first:0
+ const match=part&&tail6(c)?part.amount*(c.match||0):0
+ const first=part&&tail6(c)?c.match?part.amount*part.rate*FIN.advance:!c.paid.length?c.cap*FIN.first:0:0
  const available=cash6()+(part?Math.min(locked6(c),part.amount*part.rate):0)
  const usable=part?Math.min(first,part.amount*part.rate):0
- const tail=part?c.cap*(1-FIN.first-FIN.middle)*tail6(c):0
+ const tail=part?c.cap*(c.match?1-FIN.advance:1-FIN.first-FIN.middle)*tail6(c):0
  const duration=Math.max(1,Math.ceil(len/FIN.buildRate))
  const conflict=S.era.jobs.some(j=>e.extend&&j.line===e.i||e.ids.some(id=>j.stations[id]))
- return {cost,first,usable,available,tail,duration,part,c,p,conflict,gap:Math.max(0,cost-available-usable)}
+ return {cost,first,usable:usable+match,match,available,tail,duration,part,c,p,conflict,gap:Math.max(0,cost-available-usable-match)}
 }
 function startWork(e){
  const q=workQuote(e)
@@ -104,7 +112,7 @@ function startWork(e){
   job.project=e.project;job.part=q.c.parts.push(q.part)-1
   grant6(q.c,[])
  }
- S.money-=q.cost;S.era.spent+=q.cost;S.era.jobs.push(job)
+ S.money-=q.cost-q.match;S.era.received+=q.match;S.era.spent+=q.cost;S.era.jobs.push(job)
  save()
  return true
 }

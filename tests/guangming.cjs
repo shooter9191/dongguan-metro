@@ -17,7 +17,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   await tap('projects6');await tap('sign-gm')
   for(let i=0;i<2;i++){
    await tap('plan-gm');await tap('open')
-   for(let j=0;j<20&&await p.isDisabled('#startWork');j++)await tap('borrow6')
+   for(let j=0;j<20&&await p.isDisabled('#startWork');j++){await tap('borrow6');if(await p.isVisible('#confirmDebt'))await tap('confirmDebt')}
    await tap('startWork');await tap('finish6');await p.waitForSelector('#monthSummary')
    await tap('exit');await tap('projects6')
   }

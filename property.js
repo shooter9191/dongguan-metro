@@ -1,6 +1,6 @@
 // 每站只建一个项目。租金按签约时站区规模锁定，建设期计入静态回本时间。
 const TOD={
- radius:800, dense:17000, fastest:60, slowest:120, shareCut:.20, // 米、人及岗位、月、月、最大补助降幅
+ radius:800, dense:17000, fastest:60, slowest:120, shareCut:.05, // 米、人及岗位、月、月、最大补助降幅
  tiers:[
   {name:'小型商铺',cost:1,months:3,gain:.025,extra:5},
   {name:'社区商场',cost:3,months:6,gain:.05,extra:0},
@@ -12,7 +12,8 @@ function propertyQuote(id,tier){
  const plan=TOD.tiers[tier]
  const density=Math.min(1,(pop+job)/TOD.dense)
  const payback=Math.min(TOD.slowest,Math.round(TOD.slowest-(TOD.slowest-TOD.fastest)*density)+plan.extra)
- const income=Math.ceil(plan.cost*FIN.yuan/(payback-plan.months))
+ const asset=S.era.properties[id]
+ const income=asset?.tier===tier?asset.income:Math.ceil(plan.cost*FIN.yuan/(payback-plan.months))
  return {...plan,tier,payback,income,pop:Math.round(pop),job:Math.round(job)}
 }
 function investProperty(id,tier){

@@ -133,6 +133,10 @@ function nextSpan6(p){
  const line=S.lines.findIndex(l=>[l.stops[0],l.stops.at(-1)].some(id=>near6(S.stops[id],stop)))
  return {start,line:line<0?null:line,end:start<p.split?p.split:p.route.length-1}
 }
+function phaseHint(p,end){
+ const left=Number(end<p.split)+Number(end<p.route.length-1)
+ return '本期到 '+p.route[end].name+' · '+(left?'按推荐还需 '+left+' 期到终点':'本期到达终点')
+}
 function projects6(){
  const e=S.era
  modal('政府项目 · '+date6(),'<p>'+lateRules[e.difficulty]+'。到期先验收，通过后免罚。重大项目要求口碑 ≥ '+FIN.majorRating+'。</p>'+
@@ -147,17 +151,20 @@ function projects6(){
   return '<section class="card6">'+row6(p.name,status)+'<b>'+reached+'</b><p>'+p.type+' · '+(p.direct?'同一班地铁直达':'允许城际和换乘')+' · 限 '+p.limit+' 秒</p>'+
    (p.id==='gm'?gmInfo(c):'')+
    '<p class="result6">'+esc(a.text)+'</p><details><summary>参考走向与专项款</summary><p>'+names6(p.route)+(p.via?' → 换乘 '+names6(p.via):'')+'</p>'+
-   '<p>新增合规区段按核准价与开支较低者计。开工预拨 30%，工程过半再拨 40%，验收结清。已有工程和绕行增量不给补助。</p>'+
+   '<p>新增合规区段按核准价与开支较低者计。'+(c.match?'各期开工预拨本段专项的 95%，验收结清。':'开工预拨 30%，工程过半再拨 40%，验收结清。')+'已有工程和绕行增量不给补助。</p>'+
    c.paid.map(x=>row6(x.stage+' · '+date6(x.month),money6(x.amount))).join('')+'</details>'+
    row6(date6(c.deadline)+' 到期',ratio6(c.rate)+' · 上限 '+money6(c.cap))+
+   (c.match?row6('北段完工配套 · 直接抵工程款',ratio6(c.match)):'')+
    (signed?row6('核准进度 '+ratio6(progress6(c)),'到账 '+money6(issued6(c)))+row6('待合规工程抵扣',money6(locked6(c))):'')+
    (c.done?'':!signed&&a.ok?'<small>现有线路已达标，无新增工程款。</small>':!signed?'<div class="row">'+(p.major&&S.city.rating<FIN.majorRating?'口碑不足':btn6('sign-'+p.id,'签约',true))+btn6('reject-'+p.id,'放弃')+'</div>':
    busy?'<p>施工中，可在主面板推进到完工。</p>':
    (a.ok?btn6('claim-'+p.id,'验收并领款',true):'')+
-   (span?'<label>本期终点<select id="cut-'+p.id+'">'+p.route.map((t,i)=>i<=span.start?'':'<option value="'+i+'" '+(span.end===i?'selected':'')+'>'+t.name+'</option>').join('')+'</select></label><div class="row">'+btn6('plan-'+p.id,'按推荐布站',true)+btn6('alter-'+p.id,'自选走向')+'</div>':''))+'</section>'
+   (span?'<label>本期终点<select id="cut-'+p.id+'">'+p.route.map((t,i)=>i<=span.start?'':'<option value="'+i+'" '+(span.end===i?'selected':'')+'>'+t.name+'</option>').join('')+'</select></label><small id="hint-'+p.id+'">'+phaseHint(p,span.end)+'</small><div class="row">'+btn6('plan-'+p.id,'新手推荐 · 一键布站',true)+btn6('alter-'+p.id,'自选走向')+'</div>':''))+'</section>'
  }).join('')+'<p>新项目会随年代陆续发布。未签约前放弃不会扣款。</p>')
  for(const p of contracts6()){
   const on=(id,fn)=>{const b=$(id+'-'+p.id);if(b)b.onclick=fn}
+  const cut=$('cut-'+p.id)
+  if(cut)cut.onchange=()=>$('hint-'+p.id).textContent=phaseHint(p,+cut.value)
   on('sign',()=>{sign6(p);projects6()})
   on('reject',()=>{e.contracts[p.id]={refused:true,done:true};save();projects6()})
   on('claim',()=>{if(claim6(p)){update();projects6()}})
@@ -188,7 +195,15 @@ function bindBank(refresh){
  if($('relief6'))$('relief6').onclick=()=>confirmRelief(refresh)
  for(const [id,delta] of [['borrow6',FIN.loanStep],['repay6',-FIN.loanStep]]){
   $(id).disabled=delta>0?S.era.debt>=FIN.credit:S.era.debt<-delta||cash6()<-delta
-  $(id).onclick=()=>{bank6(delta);refresh()}
+  $(id).onclick=()=>{
+   const {interest,operating,risky}=loanPreview(delta)
+   if(delta>0&&(S.era.debt+delta>=FIN.confirmDebt||risky)){
+    modal('确认增加负债',row6('借后本金',money6(S.era.debt+delta))+row6('借后月息',fmtCash(interest))+row6('上月息前结余',fmtCash(operating))+
+      (risky?'<p class="tip">月息高于经营结余，建议缩短本期或等资金到账。</p>':'')+btn6('confirmDebt','确认贷款 '+money6(delta),true))
+    $('exit').onclick=refresh
+    $('confirmDebt').onclick=()=>{bank6(delta);refresh()}
+   }else{bank6(delta);refresh()}
+  }
  }
 }
 function preview6(e){
@@ -197,6 +212,7 @@ function preview6(e){
  row6('工程造价',money6(q.cost))+row6('可用资金（含到账款）',money6(q.available))+
  (e.project==='gm'?row6('其中深圳段造价',money6(gmBudget(route(e.ids).pts,Object.values(e.newStops)).remote)):'')+
  row6('本项目累计到账',money6(q.c?issued6(q.c):0))+row6('本期开工即拨',money6(q.first))+
+ (q.match?row6('开工配套抵扣',money6(q.match)):'')+
  (q.first>q.usable?row6('其中本期可用',money6(q.usable)):'')+
  row6('自筹缺口',money6(q.gap))+row6('全项目预计尾款（暂不可用）',money6(q.tail))+
  '<p>'+(q.part?'核准新增 '+money6(q.part.amount)+'，超支自筹。':'自筹工程，本段无专项补助。')+' 开工即扣造价，完工后自动载客。</p>'+

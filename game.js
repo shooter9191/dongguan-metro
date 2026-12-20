@@ -2220,6 +2220,7 @@ function pace(v){
   if(v){paused=false;speed=v}else paused=!paused
   $('pause').innerHTML=icon(paused?'play':'pause')
   $('pause').classList.toggle('on',paused)
+  $('pausedLabel').hidden=!paused
   document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('on',!paused&&+b.dataset.speed===speed))
   finishButton();save()
 }
@@ -2260,7 +2261,7 @@ function injectUI(){
   document.head.appendChild(st)
   const lm=document.createElement('div')
   lm.className='metric';lm.id='loadm'
-  lm.innerHTML='<span></span><div><small>最高断面</small><b id="loadv">0</b><em>%</em></div>'
+  lm.innerHTML='<span></span><div><small>实时最高断面 · 近60分钟</small><b id="loadv">0</b><em>%</em></div>'
   $('stats').appendChild(lm)
   const a=document.createElement('button')
   a.className='box';a.id='legendBtn';a.title='土地利用图例'

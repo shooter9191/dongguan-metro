@@ -8,7 +8,8 @@ const FIN={
  feederGain:.36, gatesGain:.08, lengthCap:1.5, // 全线公交接驳和闸机潜在增量、站距对客流的贡献上限
  tight:.6, healthy:.85, excellent:1, relief:.8, // 覆盖率分界、运营缺口补差比例
  rating:75, minRating:45, majorRating:66, bad:-2, good:2, crowd:.08, // 口碑分、滞留比例
- share:.60, minShare:.35, decline:.005, scale:.0005, lowPenalty:.02, maxLow:6, // 比例、每年、每公里、每月
+ share:.60, minShare:.48, decline:.002, scale:.0002, lowPenalty:.005, maxLow:6, // 比例、每年、每公里、每月
+ match:.36,advance:.95,confirmDebt:20, // 起步配套比例、分段预拨比例、二次确认本金（亿）
  first:.3, middle:.4, half:.5, lateCut:.5, lateRating:10, // 补助比例、进度、违约扣分
  annual:.048, loanStep:10, credit:200, months:12, // 年息、亿、亿、月
  buildRate:2, radius:.65, railWait:1200, railSpeed:100, walk:4.5, // 公里/月、公里、城际间隔秒、公里/时

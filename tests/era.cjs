@@ -21,7 +21,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright-core')
  assert.ok(await ev(()=>S.last.opening&&Math.abs(S.last.balance-S.last.locked-S.last.available)<1e-6))
  assert.equal(await ev(()=>S.lines.length),1)
  await click('#continue6');await click('#open')
- for(let i=0;i<10&&await p.isDisabled('#startWork');i++)await click('#borrow6')
+ for(let i=0;i<10&&await p.isDisabled('#startWork');i++){await click('#borrow6');if(await p.isVisible('#confirmDebt'))await click('#confirmDebt')}
  await click('#startWork')
  await click('#month6');await p.waitForSelector('#monthSummary');await click('#exit')
  assert.ok(await ev(()=>S.last.rev>0&&S.era.jobs.length===1))
