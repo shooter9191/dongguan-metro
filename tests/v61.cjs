@@ -11,6 +11,8 @@ const url=f=>require('url').pathToFileURL(require('path').resolve(f)).href
   await p.goto(url('DongguanMetro_v6.html'));await p.waitForSelector('#era')
   await p.evaluate(s=>localStorage.setItem(eraKey(2017),s),old)
   await tap('era');await tap('resume2017')
+  // 隔离旧版的到期、竣工和发布日对照，随机来信另在 events.cjs 验证。
+  await ev(()=>{S.era.story.left=1000;CITY_NEWS.min=1000})
   assert.ok(await ev(()=>S.hist.length===1&&S.era.auto==='off'&&!Object.keys(S.era.properties).length))
   assert.equal(await ev(()=>S.money),JSON.parse(old).money)
   await tap('auto6');await tap('mode-cover')

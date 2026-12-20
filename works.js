@@ -15,13 +15,14 @@ function edgeExists(a,b){
 }
 function quote6(p){
  const rate=share6(),met=assess6(p).ok,credits=[]
+ const remoteRate=GM.share+(S.era.story.until>S.era.month?CITY_NEWS.bonus:0)
  const weights=p.route.slice(1).map((b,i)=>{
   const a=p.route[i]
   if(met||edgeExists(a,b))return 0
   const stations=[...(i?[]:[a]),b].filter(t=>!SID.some(id=>near6(S.stops[id],t)))
   if(p.id==='gm'){
    const q=gmBudget([a,b],stations)
-   credits[i]=q.local*rate+q.remote*GM.share
+   credits[i]=q.local*rate+q.remote*remoteRate
    return q.cost
   }
   return buildCost(span6(a,b),stations.length)
@@ -30,7 +31,7 @@ function quote6(p){
  const cap=p.id==='gm'?credits.reduce((s,v)=>s+v,0):budget*rate
  const north=S.era.contracts.north
  const match=p.id==='south'&&north?.done&&!north.refused&&used6(north)>0?FIN.match:0
- return {weights,budget,rate:budget?cap/budget:rate,cap,localRate:rate,credits,match,deadline:S.era.month+p.term-1,parts:[],paid:[]}
+ return {weights,budget,rate:budget?cap/budget:rate,cap,localRate:rate,remoteRate,credits,match,deadline:S.era.month+p.term-1,parts:[],paid:[]}
 }
 function sign6(p){
  if(agreement(p)||!live6().includes(p)||p.major&&S.city.rating<FIN.majorRating)return

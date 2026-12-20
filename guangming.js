@@ -56,7 +56,7 @@ function crossMarket(l){
  return {hub,south,factor:GM.min+GM.range*Math.min(1,density/GM.dense)}
 }
 function gmInfo(c){
- return '<p class="result6">游戏设定 · 深圳侧造价 × '+GM.premium+'，深圳分担该侧核准价的 '+ratio6(GM.share)+'。东莞侧补助 '+ratio6(c.localRate)+'。2025 年 9 月起可在光明城接驳深圳 6 号线支线。</p>'
+ return '<p class="result6">游戏设定 · 深圳侧造价 × '+GM.premium+'，深圳分担该侧核准价的 '+ratio6(c.remoteRate??GM.share)+'。东莞侧补助 '+ratio6(c.localRate)+'。2025 年 9 月起可在光明城接驳深圳 6 号线支线。</p>'
 }
 function focusGuangming(){
  dlg.close();list();fit(gmProject.route);dirty=true

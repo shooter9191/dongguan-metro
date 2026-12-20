@@ -37,6 +37,7 @@ function enter6(year,data,level){
  }
  list();home();pace(1);pace(0)
  $('notice').hidden=true
+ if(S.era.story.queue.length)showSettlement()
 }
 function panel6(){
  const e=S.era,n=live6().filter(p=>!agreement(p)&&!assess6(p).ok).length
@@ -77,6 +78,7 @@ async function skip6(finish){
  list();home();showSettlement(news)
 }
 function showSettlement(news=S.last.news){
+ if(S.era.story.queue.length)return storyPopup(()=>showSettlement(news))
  const h=S.last
  if(!h?.opening)return ledger6(h,news)
  const projects=h.opened.map(id=>offers6.find(p=>p.id===id)).filter(p=>p&&!agreement(p).done)
@@ -233,6 +235,8 @@ function ledger6(h=S.last,news=[...new Set([...(h?.news||[]),...(h?.events||[])]
  row6('票价收入',fmtCash(h.rev))+row6('物业收入',fmtCash(h.property))+row6('运营成本',fmtCash(h.opCost))+
  (h.crossTrips?row6('跨市日均 / 其中跨市月票款',nf(h.crossTrips)+' 人次 / '+fmtCash(h.crossRev))+row6('光明城接驳日均（外部票款除外）',nf(h.branch)+' 人次'):'')+
  row6('政府补差',fmtCash(h.sub))+row6('贷款利息',fmtCash(h.interest))+row6('经营现金净额',fmtCash(h.profit))+
+ (h.story?row6(esc(h.story.title),h.story.cash?money6(h.story.cash):'城市动态')+'<p>'+esc(h.story.text)+'</p>':'')+
+ (h.investment?row6('冠名投资收入',money6(h.investment)):'')+
  (h.aid?row6('救助注资',money6(h.aid)):'')+
  row6('建设支出 / 专项到账',money6(h.spent)+' / '+money6(h.received))+
  (h.propertySpent?row6('其中站区物业投资',money6(h.propertySpent)):'')+row6('借还净额',money6(h.borrowed))+

@@ -33,7 +33,7 @@ function share6(){
  return Math.max(FIN.minShare,FIN.share-e.low*FIN.lowPenalty-propertyShare*TOD.shareCut-(e.aidUntil>e.month?RESCUE.cut:0)-(e.strong?0:Math.max(0,year6()-FIN.baseYear)*FIN.decline+km*FIN.scale))
 }
 function eraState(start,difficulty){
- return {start,difficulty,month:stamp(start),jobs:[],contracts:{},low:0,strong:false,debt:0,property:0,properties:{},auto:'off',spent:0,received:0,borrowed:0,railTrips:0,showPlan:true}
+ return {schema:63,story:storyState(),start,difficulty,month:stamp(start),jobs:[],contracts:{},low:0,strong:false,debt:0,property:0,properties:{},auto:'off',spent:0,received:0,borrowed:0,railTrips:0,showPlan:true}
 }
 // 高峰曲线归一化，逐分钟投放整批人次，避免低流量线路取整为零。
 const demandCache=new WeakMap()
@@ -46,7 +46,7 @@ function demand6(l){
  let gain=0
  const weights=l.stops.map(id=>{
   const {pop,job}=coverStats(id),p=S.stops[id]
-  const extra=(p.feeder?FIN.feederGain:0)+(p.gates?FIN.gatesGain:0)+propertyGain(id)
+  const extra=(p.feeder?FIN.feederGain:0)+(p.gates?FIN.gatesGain:0)+propertyGain(id)+(p.factory||0)
   gain+=extra/n
   return Math.sqrt(1+pop+job)*(1+extra)
  })
@@ -69,7 +69,7 @@ function eraMinute(t,slot){
   c.runCost=(c.runCost??c.carKm*FIN.carKm)+cost
   c.carKm+=km
   lineAccount(i).cost+=cost+l.stops.length*FIN.stationDay/OP_MIN
-  const daily=data.base*c.fare**(-FIN.elasticity)*(FIN.service/l.headway)**FIN.waitLoss
+  const daily=data.base*(1+(S.era.story.traffic||0))*c.fare**(-FIN.elasticity)*(FIN.service/l.headway)**FIN.waitLoss
   const branchFeed=data.cross?.hub>=0?GM.feed:0
   const feed=(data.hub>=0?FIN.feed:0)+branchFeed
   l.carry=(l.carry||0)+daily*(1+feed)*rateAt(t)/eraWeight/TRIP_UNIT
@@ -112,6 +112,8 @@ function closeMonth(){
  }
  const period=e.month,opened=e.jobs.filter(j=>j.left===1).map(j=>j.project||null),opening=opened.length>0,news=settleWorks(period)
  finishProperty(news)
+ const story=settleStory(period)
+ if(story)news.push('城市来信 · '+story.title)
  const decisions=manageMonth()
  e.month++
  if(e.month%FIN.months===0)dirty=baseDirty=true
@@ -121,6 +123,7 @@ function closeMonth(){
  const events=monthEvents(news)
  Object.assign(S.last,{opening,locked:S.money-cash6(),balance:S.money,available:cash6(),propertySpent:e.propertySpent||0,auto:e.auto,decisions,events})
  S.last.aid=e.aid||0
+ S.last.story=story;S.last.investment=e.story.investment;e.story.investment=0
  S.last.opened=opened
  Object.assign(S.last,{crossTrips:e.crossTrips||0,crossRev:(e.crossRev||0)*days,branch:e.branch||0})
  Object.assign(e,{crossTrips:0,crossRev:0,branch:0})

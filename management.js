@@ -6,6 +6,8 @@ const AUTO={
  cover:{peak:.44,maxWait:420},riders:{peak:.30,maxWait:240,floor:.38,quiet:300} // 目标最高满载率、间隔秒、低负荷下限
 }
 function restoreEra(e){
+ // 旧存档从续玩月份开始计时，不回放历史奖励。
+ e.schema=63;e.story??=storyState()
  e.auto??='off';e.properties??={};e.property??=0
 }
 function scheduleFor(l,stats,policy){

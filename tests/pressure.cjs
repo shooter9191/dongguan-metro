@@ -6,7 +6,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await p.goto(require('url').pathToFileURL(require('path').resolve('DongguanMetro_v6.html')).href)
  await p.waitForSelector('#era')
  const result=await p.evaluate(()=>{
-  enter6(2015,null,'normal');S.era.auto='cover'
+  enter6(2015,null,'normal');S.era.auto='cover';S.era.story.left=1000
   const rows=[]
   for(const pr of offers6.slice(0,2)){
    while(S.era.month<pr.date)advanceMonth()

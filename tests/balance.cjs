@@ -8,7 +8,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   const rows=await p.evaluate(()=>{
    const data=[]
    for(const [cars,seconds,fare] of [[6,300,1],[4,420,1.25],[3,600,1.25]]){
-    enter6(2017,null,'normal')
+    enter6(2017,null,'normal');S.era.story.left=1000
     Object.assign(S.lines[0],{cars,headway:seconds})
     S.city.fare=fare
     for(let i=0;i<12;i++)advanceMonth()

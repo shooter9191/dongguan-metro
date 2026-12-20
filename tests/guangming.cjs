@@ -8,6 +8,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   await p.goto(require('url').pathToFileURL(require('path').resolve('DongguanMetro_v6.html')).href)
   await tap('era');await tap('start2017')
   const hidden=await ev(()=>{
+   S.era.story.left=1000
    while(S.era.month<stamp(2021))advanceMonth()
    const m=S.era.month;S.era.month=stamp(2026)
    const before=rail6().length;S.era.month=m

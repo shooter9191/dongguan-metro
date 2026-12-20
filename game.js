@@ -2234,7 +2234,7 @@ function tick(){
       else if(active!==null&&$('hw')){$('hw').value=S.lines[active].headway;$('cars').value=S.lines[active].cars}
       else if(!editing&&!area&&!exitMode)list()
       save();toast(S.last.events.join(' · ')||S.last.news.join(' · ')||date6()+' · 月报已更新')
-      if(S.last.opening)showSettlement()
+      if(S.last.opening||S.era.story.queue.length){pace(0);showSettlement()}
     }
     else toast('第 '+S.day+' 天 · 昨日客运 '+shortNum(S.last.board)+' 人次 · 运营盈亏 '+((S.last.rev+S.last.sub-S.last.opCost)/1e4).toFixed(0)+' 万元')
   }
