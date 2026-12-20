@@ -190,6 +190,8 @@ dialog:has(.poster)::backdrop{background:#0c304571;backdrop-filter:blur(4px)}
 .card6 .result6,.result6{background:#d9ede8;color:#0d534c;padding:7px 10px;border-radius:8px}
 .item6{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:13px;line-height:2}
 .item6 b{text-align:right;color:#135756;font-variant-numeric:tabular-nums}
+#flow+em[hidden]{display:none}
+@media(max-width:600px){#stats small:has(+ #flow){font-size:10px;letter-spacing:-.5px}}
 #level6,#period6,.card6 select{width:100%;min-width:0;max-width:100%;margin:5px 0}
 #dialog:has(.card6),#dialog:has(#monthSummary){width:min(490px,94vw);max-height:89dvh;overflow:auto;overflow-wrap:anywhere}
 #unsaved{position:fixed;top:80px;right:12px;z-index:99;background:#9a3520;color:white;padding:10px;border-radius:10px}

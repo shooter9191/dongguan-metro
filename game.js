@@ -2193,7 +2193,11 @@ function spendable(){return S.era?cash6():S.money}
 function update(){
   if(!S)return
   $('cash').textContent=S.free?'∞':spendable().toFixed(1)
-  $('flow').textContent=nf(S.stat.board);livePanel();finishButton();updateCity()
+  const flow=$('flow'),early=S.era&&S.minute%1440<330&&!S.stat.board
+  flow.previousElementSibling.textContent=early?'本月尚未':S.era?'本月代表日客流':'今日客流'
+  flow.textContent=early?'开始运营':nf(S.stat.board)
+  flow.nextElementSibling.hidden=!!early
+  livePanel();finishButton();updateCity()
   $('km').textContent=S.lines.reduce((a,l)=>a+lenOf(l),0).toFixed(1)
   const t=S.minute%1440
   $('clock').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')

@@ -40,7 +40,7 @@ function enter6(year,data,level){
 }
 function panel6(){
  const e=S.era,n=live6().filter(p=>!agreement(p)&&!assess6(p).ok).length
- return '<section class="dash6"><div class="row between"><b>'+date6()+'</b><small>口碑 '+S.city.rating+' · '+(S.last?.opCost?'覆盖 '+ratio6(S.last.cover):'每月结算')+'</small></div>'+
+ return '<section class="dash6"><div class="row between"><b>'+date6()+'</b><small>口碑 '+S.city.rating+' · '+(S.last?.opCost?'上月票款覆盖率 '+ratio6(S.last.cover):'每月结算')+'</small></div>'+
  '<div class="row">'+btn6('projects6','政府项目'+(n?' · '+n:''),true)+btn6('refs6','规划参考')+'</div>'+
  '<div class="row">'+btn6('auto6',e.auto==='off'?'智能托管':AUTO.modes[e.auto])+btn6('event6','推进到下一事件')+'</div>'+
  (e.jobs.length?e.jobs.map(j=>'<small>'+esc((j.stations[j.ids.at(-1)]||S.stops[j.ids.at(-1)]).name)+'方向 · 还需 '+j.left+' 个月</small>').join(''):'')+
@@ -212,7 +212,7 @@ function ledger6(h=S.last,news=[...new Set([...(h?.news||[]),...(h?.events||[])]
  const e=S.era
  modal('月报与运营','<div id="monthSummary">'+(h?
  '<select id="period6">'+S.hist.map((r,i)=>'<option value="'+i+'" '+(h===r?'selected':'')+'>'+date6(r.period)+' · '+(r.opCost?grade6(r.cover):r.opening||r.news?.some(s=>s.includes('已通车'))?'本月通车，下月计收':'尚未运营')+'</option>').reverse().join('')+'</select>'+
- '<div class="dash6"><h2>票款覆盖 '+(h.opCost?ratio6(h.cover):'—')+'</h2><small>总覆盖 '+ratio6(h.total)+' · 日均 '+nf(h.board)+' 人次 · 城际接驳 '+nf(h.rail)+'</small></div>'+
+ '<div class="dash6"><h2>'+date6(h.period)+'票款覆盖率 '+(h.opCost?ratio6(h.cover):'—')+'</h2><small>当月总覆盖率 '+ratio6(h.total)+' · 日均 '+nf(h.board)+' 人次 · 城际接驳 '+nf(h.rail)+'</small></div>'+
  row6('高峰最满区段 / 日滞留',ratio6(h.peak)+' / '+nf(h.left)+' 人次')+
  row6('票价收入',fmtCash(h.rev))+row6('物业收入',fmtCash(h.property))+row6('运营成本',fmtCash(h.opCost))+
  (h.crossTrips?row6('跨市日均 / 其中跨市月票款',nf(h.crossTrips)+' 人次 / '+fmtCash(h.crossRev))+row6('光明城接驳日均（外部票款除外）',nf(h.branch)+' 人次'):'')+
