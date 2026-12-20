@@ -109,7 +109,7 @@ function closeMonth(){
   e.strong=cover>FIN.excellent
   S.city.rating=clamp(S.city.rating+(cover<FIN.tight?FIN.bad:cover>=FIN.healthy?FIN.good:0)+(crowded?FIN.bad:0),FIN.minRating,100)
  }
- const period=e.month,opening=e.jobs.some(j=>j.left===1),news=settleWorks(period)
+ const period=e.month,opened=e.jobs.filter(j=>j.left===1).map(j=>j.project||null),opening=opened.length>0,news=settleWorks(period)
  finishProperty(news)
  const decisions=manageMonth()
  e.month++
@@ -120,6 +120,7 @@ function closeMonth(){
  const events=monthEvents(news)
  Object.assign(S.last,{opening,locked:S.money-cash6(),balance:S.money,available:cash6(),propertySpent:e.propertySpent||0,auto:e.auto,decisions,events})
  S.last.aid=e.aid||0
+ S.last.opened=opened
  Object.assign(S.last,{crossTrips:e.crossTrips||0,crossRev:(e.crossRev||0)*days,branch:e.branch||0})
  Object.assign(e,{crossTrips:0,crossRev:0,branch:0})
  Object.assign(e,{spent:0,propertySpent:0,received:0,borrowed:0,railTrips:0,aid:0})

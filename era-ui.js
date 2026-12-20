@@ -74,7 +74,25 @@ async function skip6(finish){
   if(event&&i===n-1)news.push('未来 '+n+' 个月无待办，已暂停快进')
  }
  if(!paused)pace(0)
- list();home();ledger6(S.last,news)
+ list();home();showSettlement(news)
+}
+function showSettlement(news=S.last.news){
+ const h=S.last
+ if(!h?.opening)return ledger6(h,news)
+ const projects=h.opened.map(id=>offers6.find(p=>p.id===id)).filter(p=>p&&!agreement(p).done)
+ const claim=projects.find(p=>assess6(p).ok&&agreement(p).parts.every(x=>x.progress===1))
+ const p=claim||projects.find(nextSpan6),c=p&&agreement(p),span=p&&nextSpan6(p)
+ const next=claim?btn6('accept6','验收并领取尾款 '+money6(Math.max(0,eligible6(c)-issued6(c))*tail6(c)),true):
+  span?btn6('continue6','续建到'+p.route[span.end].name.replace(/站$/,'')+'站',true):''
+ modal('新段通车','<section id="monthSummary"><div class="dash6"><small>'+date6(h.period)+' · 运营里程 '+$('km').textContent+' km</small><h2>'+h.news.filter(s=>s.endsWith('已通车')).map(esc).join('<br>')+'</h2></div>'+
+ news.filter(s=>!s.endsWith('已通车')).map(s=>'<p>'+esc(s)+'</p>').join('')+
+ '<div class="card6">'+next+btn6('openReport6','查看月报',!next)+'</div></section>')
+ $('openReport6').onclick=()=>ledger6(h,news)
+ if(claim)$('accept6').onclick=()=>{
+  const result=[]
+  if(claim6(p,result)){dlg.close();list();toast(result[0])}else projects6()
+ }
+ else if(span)$('continue6').onclick=()=>place6(p,span.end,false)
 }
 function refs6(){
  const e=S.era
