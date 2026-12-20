@@ -651,8 +651,8 @@ function save(){
   try{
     const slim={v:S.era?6:5,era:S.era,mall:S.mall,city:S.city,career:!!S.career,stage:S.stage,served:S.served,stat:S.stat,money:S.money,minute:S.minute,day:S.day,free:S.free,hist:S.hist,last:S.last,
       stops:S.stops,lines:S.lines.map(l=>({name:l.name,color:l.color,stops:l.stops,headway:l.headway,cars:l.cars,carry:l.carry,gm:l.gm,ring:l.ring?.map(pair=>pair.map(dir=>Array.from(dir)))}))}
-    localStorage.setItem(SAVEKEY,JSON.stringify(slim))
-  }catch(e){saving=false;$('unsaved').hidden=false;toast('浏览器禁用了存档，本次进度仅在当前页面保留')}
+    localStorage.setItem(SAVEKEY,JSON.stringify(slim));saved7()
+  }catch(e){saving=false;$('saved7').textContent='';$('unsaved').hidden=false;toast('浏览器禁用了存档，本次进度仅在当前页面保留')}
 }
 
 function addStation(x,y,name){
@@ -746,7 +746,7 @@ function content(title,body,back){
   if(back)$('back').onclick=()=>list()
   $('panel').hidden=false;$('show').hidden=true
   fold(false)
-  update();dirty=true
+  update();guide7();dirty=true
   map.style.cursor=editing?'crosshair':'grab'
 }
 function fold(v){
@@ -1661,7 +1661,7 @@ function planner(){
     editing=null
     const rise=mallLinks()
     rebuild();save();list();focusMission()
-    if(rise)modal('新段通车','<p>'+rise+'</p>')
+    if(S.mall){sound7('open');modal('新段通车','<p data-hold>'+ (rise||'新线路开始载客。')+'</p>')}
     toast((e.i+1)+' 号线已'+(e.extend?'延伸':'开通')+' · '+r.len.toFixed(1)+' km')
   }
   if(!e.extend)bindColors(e.i,c=>{e.color=c;dirty=true})
@@ -1751,7 +1751,10 @@ function legend(){
 function modal(title,html){
   dlg.innerHTML='<div class="boxHead"><h2>'+title+'</h2>'+button('exit',icon('close'),'icon')+'</div>'+html
   $('exit').onclick=()=>dlg.close()
+  dlg.scrollTop=0
+  $('exit').setAttribute('aria-label','关闭')
   if(!dlg.open)dlg.showModal()
+  guide7();$('pausedLabel').hidden=!paused&&!blocked7()
 }
 function settings(){
   modal('游戏设置',
@@ -1759,6 +1762,8 @@ function settings(){
     '<label class="row between">显示土地利用<input type="checkbox" id="landv" '+(showLand?'checked':'')+'></label>'+button('landkey','查看用地图例','secondary full')+
     '<p>'+(saving?'进度自动保存在当前浏览器。':'当前浏览器禁用了本地存储，进度不会保留。')+'</p>'+
     '<hr><div class="row">'+button('blank','空白开局','secondary grow')+button('preset','示例线路','secondary grow')+'</div>')
+  dlg.insertAdjacentHTML('beforeend','<label class="row between">音效和震动<input type="checkbox" id="sound7" '+(feedback7?'checked':'')+'></label>')
+  $('sound7').onchange=()=>{feedback7=$('sound7').checked;try{localStorage.setItem('dgmetro-feedback',JSON.stringify(feedback7))}catch{}}
   $('free').onchange=()=>{S.free=$('free').checked;save();update();if(editing)planner();else if(pick&&!exitMode)station(pick,stationTab)}
   $('landv').onchange=()=>$('legendBtn').click()
   $('landkey').onclick=legend
@@ -2189,6 +2194,7 @@ map.onpointerup=e=>{
   const a=hit(x,y)
   if(editing){addPoint(a?p:snapTask(p,x,y)||p,a?a.id:null);return}
   if(a){station(a.id);return}
+  if($('back')&&!$('panel').hidden){list();return}
   const label=mapLabels.find(a=>Math.abs(x-a.x)<a.w&&Math.abs(y-a.y)<11)
   explore(label?.p||p)
 }
@@ -2218,6 +2224,7 @@ function update(){
     e.textContent=pct(ml)+'%'
     e.style.color=ml>1?'#c8342c':ml>.85?'#c08121':'#13826f'
   })
+  updateSummary7()
   $('cash').style.color=spendable()<0?'#c8342c':''
   if(!S.era&&editing&&$('open')){
     const lack=!S.free&&editing.cost>S.money
@@ -2229,7 +2236,8 @@ function pace(v){
   if(v){paused=false;speed=v}else paused=!paused
   $('pause').innerHTML=icon(paused?'play':'pause')
   $('pause').classList.toggle('on',paused)
-  $('pausedLabel').hidden=!paused
+  $('fast7').value=String(speed)
+  $('pausedLabel').hidden=!paused&&!blocked7()
   document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('on',!paused&&+b.dataset.speed===speed))
   finishButton();save()
 }
@@ -2243,7 +2251,7 @@ function tick(){
       else if(active!==null&&$('hw')){$('hw').value=S.lines[active].headway;$('cars').value=S.lines[active].cars}
       else if(!editing&&!area&&!exitMode)list()
       save();toast(S.last.events.join(' · ')||S.last.news.join(' · ')||date6()+' · 月报已更新')
-      if(S.last.opening||S.era.story.queue.length){pace(0);showSettlement()}
+      if(S.last.opening||S.last.story)showSettlement()
     }
     else toast('第 '+S.day+' 天 · 昨日客运 '+shortNum(S.last.board)+' 人次 · 运营盈亏 '+((S.last.rev+S.last.sub-S.last.opCost)/1e4).toFixed(0)+' 万元')
   }
@@ -2311,7 +2319,7 @@ async function boot(){
   buildLand()
   buildZones()
   buildTowns()
-  injectUI();addSearch();bindCity();migrate()
+  injectUI();addSearch();bindCity();migrate();bindExperience()
   S=blankState()
   resize()
   list()
@@ -2326,11 +2334,11 @@ async function boot(){
   let prev=performance.now(),fraction=0,last=0
   function frame(now){
     const dt=Math.min(150,now-prev);prev=now
-    const running=!paused&&!dlg.open&&!document.hidden&&!(S.era&&editing)
+    const running=!paused&&!blocked7()&&!document.hidden
     if(running){
       fraction+=dt*speed/1000
       let guard=0
-      while(fraction>=1&&guard++<12){fraction--;tick()}
+      while(fraction>=1&&guard++<12){fraction--;tick();if(blocked7())break}
       fraction=Math.min(fraction,1)
     }
     if(dirty||((running||editing)&&now-last>=33)){

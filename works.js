@@ -90,6 +90,7 @@ function claim6(p,news=[],persist=true){
  const tail=Math.max(0,eligible6(c)-issued6(c))*tail6(c)
  if(used6(c))record6(c,'验收',tail)
  c.done=true
+ if(tail)sound7('claim')
  news.push(p.name+' 已验收，尾款 '+money6(tail))
  if(persist)save()
  return true

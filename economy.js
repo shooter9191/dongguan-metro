@@ -112,7 +112,11 @@ function closeMonth(){
   S.city.rating=clamp(S.city.rating+(cover<FIN.tight?FIN.bad:cover>=FIN.healthy?FIN.good:0)+(crowded?FIN.bad:0),FIN.minRating,100)
  }
  const period=e.month,opened=e.jobs.filter(j=>j.left===1).map(j=>j.project||null),opening=opened.length>0,news=settleWorks(period)
- if(opening){const rise=mallLinks();if(rise)news.push(rise)}
+ if(opening){
+  sound7('open')
+  const rise=mallLinks()
+  if(rise){news.push(rise);setTimeout(()=>sound7('rent'),360)}
+ }
  finishProperty(news)
  const reward=settleAccess(news)
  const story=settleStory(period)

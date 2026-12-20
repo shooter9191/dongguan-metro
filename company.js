@@ -54,7 +54,7 @@ function expandMall(){
  if(!m||m.level>=MALL.levels||!S.free&&spendable()<cost)return false
  if(!S.free)S.money-=cost
  if(S.era){S.era.spent+=cost;S.era.propertySpent=(S.era.propertySpent||0)+cost}
- m.level++;save();return true
+ m.level++;sound7('rent');save();return true
 }
 function mallPanel(){
  const m=S.mall,k=MALL,price=mallCost()
@@ -85,5 +85,5 @@ function prologue(){
  const start=()=>modal('这一世，从收租开始','<section class="estate"><small>鸿福里商场 · 预计月租</small><h2>'+fmtCash(rent7())+'</h2><span>已接管一座商场和一块上盖地块</span></section><p>先查看商场收入，再'+(S.era?'签一个政府项目':'画一条地铁线')+'。接通商圈，让下一笔租金涨起来。</p>'+btn6('visit7','第一步 · 查看商场',true))
  const begin=()=>{start();$('visit7').onclick=mallPanel}
  $('skipIntro').onclick=begin;$('exit').onclick=begin
- $('prologue').lastElementChild.previousElementSibling.onanimationend=()=>{$('skipIntro').textContent='接管公司'}
+ $('prologue').lastElementChild.previousElementSibling.onanimationend=begin
 }

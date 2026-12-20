@@ -33,6 +33,7 @@ function settleStory(period){
  if(kind==='shop')S.stops[id].factory=(S.stops[id].factory||0)+k.shop
  if(kind==='show'||kind==='storm')s.traffic=k[kind]
  if(kind==='gm')s.until=period+1+k.months
+ if(cash>0)sound7('award')
  S.money+=cash;s.last=title;s.queue.push(item)
  return item
 }
@@ -47,7 +48,7 @@ function storyPopup(done){
  const read=accept=>{
   if(s.queue[0]!==item)return
   if(accept&&choice){
-   S.money+=item.offer;s.investment+=item.offer
+   sound7('award');S.money+=item.offer;s.investment+=item.offer
    S.city.rating=Math.max(FIN.minRating,S.city.rating-CITY_NEWS.rating)
    toast('已到账 '+money6(item.offer)+'，计入本月投资收入')
   }

@@ -35,7 +35,7 @@ function enter6(year,data,level){
   }
   newCompany();rebuild()
  }
- list();home();pace(1);pace(0)
+ list();home();pace(1)
  $('notice').hidden=true
  if(S.era.story.queue.length)showSettlement()
 }
@@ -76,7 +76,7 @@ async function skip6(finish){
   if(event&&S.last.events.length)break
   if(event&&i===n-1)news.push('未来 '+n+' 个月无待办，已暂停快进')
  }
- if(!paused)pace(0)
+ // 快进沿用玩家进入前的倍速和暂停状态。
  list();home();showSettlement(news)
 }
 function showSettlement(news=S.last.news,skipLetters=false){
@@ -89,7 +89,7 @@ function showSettlement(news=S.last.news,skipLetters=false){
  const next=claim?btn6('accept6','验收并领取尾款 '+money6(Math.max(0,eligible6(c)-issued6(c))*tail6(c)),true):
   span?btn6('continue6','续建到'+p.route[span.end].name.replace(/站$/,'')+'站',true):''
  modal('新段通车','<section id="monthSummary"><div class="dash6"><small>'+date6(h.period)+' · 运营里程 '+$('km').textContent+' km</small><h2>'+h.news.filter(s=>s.endsWith('已通车')).map(esc).join('<br>')+'</h2></div>'+
- news.filter(s=>!s.endsWith('已通车')).map(s=>'<p>'+esc(s)+'</p>').join('')+
+ news.filter(s=>!s.endsWith('已通车')).map(s=>'<p class="'+(s.includes('月租增加')?'rise7':'')+'">'+esc(s)+'</p>').join('')+
  '<div class="card6">'+next+btn6('openReport6','查看月报',!next)+'</div></section>')
  $('openReport6').onclick=()=>ledger6(h,news)
  if(claim)$('accept6').onclick=()=>{
@@ -232,7 +232,8 @@ function ledger6(h=S.last,news=[...new Set([...(h?.news||[]),...(h?.events||[])]
  const e=S.era
  modal('月报与运营','<div id="monthSummary">'+(h?
  '<select id="period6">'+S.hist.map((r,i)=>'<option value="'+i+'" '+(h===r?'selected':'')+'>'+date6(r.period)+' · '+(r.opCost?grade6(r.cover):r.opening||r.news?.some(s=>s.includes('已通车'))?'本月通车，下月计收':'尚未运营')+'</option>').reverse().join('')+'</select>'+
- '<div class="dash6"><h2>'+date6(h.period)+'票款覆盖率 '+(h.opCost?ratio6(h.cover):'—')+'</h2><small>当月总覆盖率 '+ratio6(h.total)+' · 日均 '+nf(h.board)+' 人次 · 城际接驳 '+nf(h.rail)+'</small></div>'+
+ '<div class="dash6"><small>当月经营盈亏</small><h2>'+(h.profit>0?'+':'')+fmtCash(h.profit)+'</h2><b>'+date6(h.period)+'票款覆盖率 '+(h.opCost?ratio6(h.cover):'—')+'</b><small>当月总覆盖率 '+ratio6(h.total)+' · 日均 '+nf(h.board)+' 人次 · 城际接驳 '+nf(h.rail)+'</small></div>'+
+ (result7(h)?'<p class="tip">'+result7(h)+'</p>':'')+
  row6('高峰最满区段 / 日滞留',ratio6(h.peak)+' / '+nf(h.left)+' 人次')+
  row6('票价收入',fmtCash(h.rev))+row6('站区物业收入',fmtCash(h.property))+(h.mall?row6('商场租金',fmtCash(h.mall)):'')+row6('运营成本',fmtCash(h.opCost))+
  (h.crossTrips?row6('跨市日均 / 其中跨市月票款',nf(h.crossTrips)+' 人次 / '+fmtCash(h.crossRev))+row6('光明城接驳日均（外部票款除外）',nf(h.branch)+' 人次'):'')+
