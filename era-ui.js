@@ -17,10 +17,10 @@ function chooseEra(){
   if($('resume'+y))$('resume'+y).onclick=()=>enter6(y,data)
   $('start'+y).onclick=()=>{
    const level=$('level6').value
-   if(!data)return enter6(y,null,level)
+   if(!data){enter6(y,null,level);return prologue()}
    modal('重新开始 '+y+'？','<p>只会替换这个年代的进度。</p>'+btn6('replace6','确认重新开始',true))
    $('exit').onclick=chooseEra
-   $('replace6').onclick=()=>enter6(y,null,level)
+   $('replace6').onclick=()=>{enter6(y,null,level);prologue()}
   }
  }
 }
@@ -33,7 +33,7 @@ function enter6(year,data,level){
    const l=facilities6[0]
    S.lines.push({name:l.name,color:COLORS[1],stops:l.points.map(p=>addStation(p.x,p.y,p.name)),headway:FIN.service,cars:FIN.cars})
   }
-  rebuild()
+  newCompany();rebuild()
  }
  list();home();pace(1);pace(0)
  $('notice').hidden=true
@@ -234,7 +234,7 @@ function ledger6(h=S.last,news=[...new Set([...(h?.news||[]),...(h?.events||[])]
  '<select id="period6">'+S.hist.map((r,i)=>'<option value="'+i+'" '+(h===r?'selected':'')+'>'+date6(r.period)+' · '+(r.opCost?grade6(r.cover):r.opening||r.news?.some(s=>s.includes('已通车'))?'本月通车，下月计收':'尚未运营')+'</option>').reverse().join('')+'</select>'+
  '<div class="dash6"><h2>'+date6(h.period)+'票款覆盖率 '+(h.opCost?ratio6(h.cover):'—')+'</h2><small>当月总覆盖率 '+ratio6(h.total)+' · 日均 '+nf(h.board)+' 人次 · 城际接驳 '+nf(h.rail)+'</small></div>'+
  row6('高峰最满区段 / 日滞留',ratio6(h.peak)+' / '+nf(h.left)+' 人次')+
- row6('票价收入',fmtCash(h.rev))+row6('物业收入',fmtCash(h.property))+row6('运营成本',fmtCash(h.opCost))+
+ row6('票价收入',fmtCash(h.rev))+row6('站区物业收入',fmtCash(h.property))+(h.mall?row6('商场租金',fmtCash(h.mall)):'')+row6('运营成本',fmtCash(h.opCost))+
  (h.crossTrips?row6('跨市日均 / 其中跨市月票款',nf(h.crossTrips)+' 人次 / '+fmtCash(h.crossRev))+row6('光明城接驳日均（外部票款除外）',nf(h.branch)+' 人次'):'')+
  row6('政府补差',fmtCash(h.sub))+row6('贷款利息',fmtCash(h.interest))+row6('经营现金净额',fmtCash(h.profit))+
  (h.story?row6(esc(h.story.title),h.story.cash?money6(h.story.cash):'城市动态')+'<p>'+esc(h.story.text)+'</p>':'')+

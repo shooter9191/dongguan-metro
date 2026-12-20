@@ -488,7 +488,7 @@ function pickDst(o){
 
 function simMinute(){
   const t=S.minute%1440
-  const n=Math.round(rateAt(t)*BASE_RATE)
+  const n=Math.round(rateAt(t)*BASE_RATE*(!S.era&&S.mall?1+MALL.tenants[S.mall.tenant].flow:1))
   const slot=S.minute%60
   for(const l of S.lines)for(const pair of l.ring)for(const dir of pair)dir[slot]=0
   if(!S.lines.length||!n){computeSegLoad();return}
@@ -615,9 +615,10 @@ function dayEnd(){
   const rev=S.stat.rev
   const sub=S.stat.board*SUBSIDY
   const dep=assets()*1e8*0.035/365
-  const profit=rev+sub-opCost-dep
-  S.money+=(rev+sub-opCost)/1e8+grant
-  S.last={board:S.stat.board,rev,sub,opCost,dep,profit,carKm,stn,left:S.stat.left,maxLoad:S.stat.maxLoad,transfer:S.stat.transfer,ride:S.stat.ride}
+  const mall=S.mall?rent7()/MALL.days:0
+  const profit=rev+sub+mall-opCost-dep
+  S.money+=(rev+sub+mall-opCost)/1e8+grant
+  S.last={mall,board:S.stat.board,rev,sub,opCost,dep,profit,carKm,stn,left:S.stat.left,maxLoad:S.stat.maxLoad,transfer:S.stat.transfer,ride:S.stat.ride}
   Object.assign(S.last,{grant,rating:S.city.rating,dispatch:S.city.dispatch})
   }
   Object.assign(S.city,{carKm:0,stationCost:0,dispatch:0,incident:null,request:null})
@@ -648,7 +649,7 @@ function toast(t){
 function save(){
   if(!SAVEKEY||!saving||!S)return
   try{
-    const slim={v:S.era?6:5,era:S.era,city:S.city,career:!!S.career,stage:S.stage,served:S.served,stat:S.stat,money:S.money,minute:S.minute,day:S.day,free:S.free,hist:S.hist,last:S.last,
+    const slim={v:S.era?6:5,era:S.era,mall:S.mall,city:S.city,career:!!S.career,stage:S.stage,served:S.served,stat:S.stat,money:S.money,minute:S.minute,day:S.day,free:S.free,hist:S.hist,last:S.last,
       stops:S.stops,lines:S.lines.map(l=>({name:l.name,color:l.color,stops:l.stops,headway:l.headway,cars:l.cars,carry:l.carry,gm:l.gm,ring:l.ring?.map(pair=>pair.map(dir=>Array.from(dir)))}))}
     localStorage.setItem(SAVEKEY,JSON.stringify(slim))
   }catch(e){saving=false;$('unsaved').hidden=false;toast('浏览器禁用了存档，本次进度仅在当前页面保留')}
@@ -701,6 +702,7 @@ function fresh(preset){
       if(ids.length>1) S.lines.push({color:COLORS[i],stops:ids,headway:300,cars:6})
     })
   }
+  newCompany()
   S.stat.maxLoad=0
   rebuild()
   if(preset){
@@ -766,12 +768,13 @@ function list(){
       '<span class="tag" id="ld'+i+'" style="color:'+col+'">'+pct(ml)+'%</span></button>'
   }).join('')
   content('运营线路 <span class="dim">　'+S.lines.length+' 条</span>',
-    (S.era?panel6():taskPanel())+(rows?'<div class="scroll">'+rows+'</div>':chapter()||S.era?'':'<p>依次点选两座车站即可通车。</p>')+
+    (S.mall?button('mall7','鸿福里商场　月租 '+fmtCash(rent7()),'mall7'):'')+(S.era?panel6():taskPanel())+(rows?'<div class="scroll">'+rows+'</div>':chapter()||S.era?'':'<p>依次点选两座车站即可通车。</p>')+
     '<div class="row">'+button('build',icon('plus')+' 新建线路','primary grow')+button('rep',S.era?'月报':icon('cup')+' 日报','secondary')+'</div>',false)
   document.querySelectorAll('.line').forEach((e,i)=>e.onclick=()=>details(i))
   taskEvents()
   $('build').onclick=()=>build(null)
   $('rep').onclick=()=>operations('ledger')
+  if($('mall7'))$('mall7').onclick=mallPanel
   if(S.era)bind6()
   $('mission').hidden=true
 }
@@ -1421,8 +1424,8 @@ function menu(){
  if(SAVEKEY)save()
  const campaign=storageGet(slot(true)),sandbox=storageGet(slot(false))
  const svg=$('scene').querySelector('svg').outerHTML.replaceAll('id="','id="hero').replaceAll('url(#','url(#hero').replaceAll('href="#','href="#hero')
- dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　V6.3</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
- '<div class="modes"><button class="mode eraStart" id="era"><b>06</b><span class="grow"><b>年代经营</b><small>2000 千禧起步　/　2015 从零建设　/　2017 接手 2 号线</small></span>'+icon('next')+'</button>'+(campaign?button('resume','继续挑战　·　'+(stages[campaign.stage]?.title||'全城贯通'),'primary'):'')+
+ dlg.innerHTML='<div class="poster">'+svg+'<div><small>DONGGUAN　/　V7.0</small><h1>轨道都市</h1><b>东莞 · 年代经营</b></div></div>'+
+ '<div class="modes"><button class="mode eraStart" id="era"><b>07</b><span class="grow"><b>年代经营</b><small>2000 千禧起步　/　2015 从零建设　/　2017 接手 2 号线</small></span>'+icon('next')+'</button>'+(campaign?button('resume','继续挑战　·　'+(stages[campaign.stage]?.title||'全城贯通'),'primary'):'')+
  '<button class="mode" id="career">'+icon('cup')+'<span class="grow"><b>新建城市挑战</b><small>从南城出发，完成 8 章通勤任务，解锁镇街与设施</small></span>'+icon('next')+'</button>'+
  '<button class="mode" id="sandbox">'+icon('route')+'<span class="grow"><b>'+(sandbox?'继续':'进入')+'自由沙盒</b><small>全图开放，可用示范线、空白开局及无限资金</small></span>'+icon('next')+'</button>'+
  '<p>各模式与年代分别自动存档　·　'+(small?'双指缩放，单指拖动':'空格暂停，滚轮缩放')+'</p></div>'
@@ -1434,7 +1437,7 @@ function menu(){
   $('restart').onclick=()=>enter(true);$('exit').onclick=menu
  }
  if(campaign)$('resume').onclick=()=>enter(true,campaign)
- $('sandbox').onclick=()=>enter(false,sandbox)
+ $('sandbox').onclick=()=>{enter(false,sandbox);if(!sandbox)prologue()}
 }
 function gameSettings(){
  const ck=S.career&&chapter()&&storageGet('dgmetro5-check')
@@ -1656,7 +1659,9 @@ function planner(){
     else S.lines.push({color:e.color,stops:e.ids,headway:e.headway,cars:e.cars})
     if(!S.free)S.money-=e.cost
     editing=null
+    const rise=mallLinks()
     rebuild();save();list();focusMission()
+    if(rise)modal('新段通车','<p>'+rise+'</p>')
     toast((e.i+1)+' 号线已'+(e.extend?'延伸':'开通')+' · '+r.len.toFixed(1)+' km')
   }
   if(!e.extend)bindColors(e.i,c=>{e.color=c;dirty=true})
@@ -1703,8 +1708,8 @@ function route(ids){
 /* ================= 日报 ================= */
 function report(only){
   const h=S.last||{board:0,rev:0,sub:0,opCost:0,dep:0,profit:0,carKm:0,stn:0,left:0,maxLoad:0,transfer:0,ride:0}
-  const profitOp=h.rev+h.sub-h.opCost
-  let body=''
+  const profitOp=h.rev+h.sub+(h.mall||0)-h.opCost
+  let body=h.mall?row6('商场租金',fmtCash(h.mall)):''
   if(only!=null){
     const l=S.lines[only]
     body+='<div class="summary">'+stat('线路',(only+1)+' 号')+stat('里程',lenOf(l).toFixed(1))+'</div>'
@@ -1761,7 +1766,7 @@ function settings(){
   if(S.career||S.era)return
   for(const id of ['blank','preset'])$(id).onclick=()=>{
     modal('确认重新开局？','<p>当前进度会被覆盖。</p>'+button('yes','确认重新开局','primary'))
-    $('yes').onclick=()=>{const f=S.free;dlg.close();fresh(id==='preset');S.free=f;pace(1);list();home()}
+    $('yes').onclick=()=>{const f=S.free;dlg.close();fresh(id==='preset');S.free=f;pace(1);list();home();prologue()}
   }
 }
 function help(){

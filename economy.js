@@ -69,7 +69,7 @@ function eraMinute(t,slot){
   c.runCost=(c.runCost??c.carKm*FIN.carKm)+cost
   c.carKm+=km
   lineAccount(i).cost+=cost+l.stops.length*FIN.stationDay/OP_MIN
-  const daily=data.base*(1+(S.era.story.traffic||0))*c.fare**(-FIN.elasticity)*(FIN.service/l.headway)**FIN.waitLoss
+  const daily=data.base*(S.mall?1+MALL.tenants[S.mall.tenant].flow:1)*(1+(S.era.story.traffic||0))*c.fare**(-FIN.elasticity)*(FIN.service/l.headway)**FIN.waitLoss
   const branchFeed=data.cross?.hub>=0?GM.feed:0
   const feed=(data.hub>=0?FIN.feed:0)+branchFeed
   l.carry=(l.carry||0)+daily*(1+feed)*rateAt(t)/eraWeight/TRIP_UNIT
@@ -97,12 +97,13 @@ let eraWeight
 function closeMonth(){
  const e=S.era,days=new Date(year6(),e.month%FIN.months+1,0).getDate()
  e.property=propertyIncome()
+ const mall=S.mall?rent7():0
  const rev=S.stat.rev*days,opCost=((S.city.runCost??S.city.carKm*FIN.carKm)+S.city.stationCost)*days
  S.city.runCost=0
- const cover=opCost?rev/opCost:0,total=opCost?(rev+e.property)/opCost:0
- const sub=Math.max(0,opCost-rev-e.property)*FIN.relief
- const interest=loanCost(e.debt,rev+e.property+sub-opCost)
- const profit=rev+e.property+sub-opCost-interest
+ const cover=opCost?rev/opCost:0,total=opCost?(rev+e.property+mall)/opCost:0
+ const sub=Math.max(0,opCost-rev-e.property-mall)*FIN.relief
+ const interest=loanCost(e.debt,rev+e.property+mall+sub-opCost)
+ const profit=rev+e.property+mall+sub-opCost-interest
  S.money+=profit/FIN.yuan
  if(opCost){
   const crowded=S.stat.left>FIN.crowd*S.stat.board
@@ -111,6 +112,7 @@ function closeMonth(){
   S.city.rating=clamp(S.city.rating+(cover<FIN.tight?FIN.bad:cover>=FIN.healthy?FIN.good:0)+(crowded?FIN.bad:0),FIN.minRating,100)
  }
  const period=e.month,opened=e.jobs.filter(j=>j.left===1).map(j=>j.project||null),opening=opened.length>0,news=settleWorks(period)
+ if(opening){const rise=mallLinks();if(rise)news.push(rise)}
  finishProperty(news)
  const reward=settleAccess(news)
  const story=settleStory(period)
@@ -120,7 +122,7 @@ function closeMonth(){
  if(e.month%FIN.months===0)dirty=baseDirty=true
  for(const p of live6())if(p.date===e.month)news.push('新项目 · '+p.name)
  for(const r of references6())if(r.rail&&r.date===e.month)news.push(r.name+' 开始接驳')
- S.last={period,days,board:S.stat.board,rail:e.railTrips,left:S.stat.left,peak:S.stat.maxLoad,rev,sub,opCost,cover,total,property:e.property,interest,profit,spent:e.spent,received:e.received,borrowed:e.borrowed,news,rating:S.city.rating}
+ S.last={period,mall,days,board:S.stat.board,rail:e.railTrips,left:S.stat.left,peak:S.stat.maxLoad,rev,sub,opCost,cover,total,property:e.property,interest,profit,spent:e.spent,received:e.received,borrowed:e.borrowed,news,rating:S.city.rating}
  const events=monthEvents(news)
  Object.assign(S.last,{opening,locked:S.money-cash6(),balance:S.money,available:cash6(),propertySpent:e.propertySpent||0,auto:e.auto,decisions,events})
  S.last.aid=e.aid||0;S.last.reward=reward

@@ -226,3 +226,17 @@ dialog:has(.poster)::backdrop{background:#0c304571;backdrop-filter:blur(4px)}
 .dash6 #projects6{flex:1.32;white-space:nowrap}
 .dash6 .row:has(#access6){gap:6px}
 .night dialog::backdrop{background:#020b1c88}
+#dialog:has(#prologue){background:#050a10;color:#f8f1df;width:min(660px,95vw);border:0;padding:clamp(20px,4vw,46px);max-height:94dvh}
+#dialog:has(#prologue)::backdrop{background:#050a10}
+#dialog:has(#prologue) .boxHead{display:none}
+#prologue p{font:clamp(16px,2vw,21px)/1.7 serif;animation:arrival .9s backwards;animation-delay:calc(var(--i) * 1.9s)}
+#prologue small{color:#f4c578;letter-spacing:.22em}
+#skipIntro{margin-top:16px;color:#ffdfa3}
+@keyframes arrival{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){#prologue p{animation:none}}
+.estate,.mall7{background:linear-gradient(110deg,#163348,#17524f);color:#fff3d9;border-radius:12px;border:1px solid #ffffff29}
+.estate{padding:20px;margin-top:14px}
+.estate h2{color:#ffdb91;font-size:32px;margin:3px 0}
+.estate span{font-size:13px}
+.mall7{font-size:13px;min-height:40px;width:100%}
+.mall7:hover{background:#205050}

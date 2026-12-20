@@ -5,8 +5,11 @@ const LIGHT={
  roads:{river:'#0c2038',rail:'#415063',street:'#223950',road:'#29435b',main:'#456079',hw:'#827055'},
  blocks:{factory:'#38435a',biz:'#56494b',care:'#574054',campus:'#434847',park:'#1f4944',blocks:'#2b4159'}
 }
-let night=false,lighting=0
-try{lighting=LIGHT.modes.indexOf(localStorage.getItem(LIGHT.key));if(lighting<0)lighting=0}catch{}
+let night=false,lighting=2
+try{
+ const saved=LIGHT.modes.indexOf(localStorage.getItem(LIGHT.key))
+ if(saved>=0)lighting=saved
+}catch{}
 function syncLight(minute){
  const next=lighting===1||lighting===2&&(minute>=LIGHT.dusk||minute<LIGHT.dawn)
  if(night===next)return

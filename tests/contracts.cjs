@@ -25,7 +25,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   startWork(editing);list()
   const reserve=locked6(short),cash=cash6()
   advanceMonth()
-  result.returned=reserve>0&&short.paid.at(-1).amount===-reserve&&Math.abs(cash6()-cash)<1e-6
+  result.returned=reserve>0&&short.paid.at(-1).amount===-reserve&&Math.abs(cash6()-cash-S.last.mall/FIN.yuan)<1e-6
   for(const level of ['easy','normal','hard','onTime']){
    enter6(2015,null,level==='onTime'?'hard':level)
    sign6(north)

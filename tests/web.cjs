@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{
   p.setDefaultTimeout(8000)
   await p.route('**/geo.gz',r=>r.abort(),{times:1})
   await p.goto(url);await p.click('#retryLoad')
-  await p.click('#era');await p.click('#start2017')
+  await p.click('#era');await p.click('#start2017');await p.click('#skipIntro');await p.click('#exit')
   await p.waitForTimeout(400)
   const geo=await ev(()=>{
    const l=S.lines[0],bottom=$('panel').getBoundingClientRect().top

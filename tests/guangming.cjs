@@ -6,7 +6,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   const errors=[],ev=f=>p.evaluate(f),tap=id=>p.tap('#'+id)
   p.on('pageerror',e=>errors.push(e.message))
   await p.goto(require('url').pathToFileURL(require('path').resolve('DongguanMetro_v6.html')).href)
-  await tap('era');await tap('start2017')
+  await tap('era');await tap('start2017');await tap('skipIntro');await tap('exit')
   const hidden=await ev(()=>{
    S.era.story.left=1000
    while(S.era.month<stamp(2021))advanceMonth()
