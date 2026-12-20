@@ -181,8 +181,8 @@ function place6(p,end,manual){
  }
  planner();fit(pts);dirty=true
 }
-function bankButtons(){
- return pressurePanel()+'<div class="row">'+btn6('borrow6','贷款 10 亿')+btn6('repay6','还款 10 亿')+'</div><small>年息 4.8% · 本金 '+money6(S.era.debt)+' / '+FIN.credit+' 亿 · 每月付息，可随时还本</small>'
+function bankButtons(q){
+ return pressurePanel(q)+'<div class="row">'+btn6('borrow6','贷款 10 亿')+btn6('repay6','还款 10 亿')+'</div><small>年息 4.8% · 本金 '+money6(S.era.debt)+' / '+FIN.credit+' 亿 · 每月付息，可随时还本</small>'
 }
 function bindBank(refresh){
  if($('relief6'))$('relief6').onclick=()=>confirmRelief(refresh)
@@ -193,14 +193,14 @@ function bindBank(refresh){
 }
 function preview6(e){
  const q=workQuote(e)
- modal('开工预览 · '+q.duration+' 个月','<p>'+names6(route(e.ids).pts)+'</p>'+
+ modal('开工预览 · '+q.duration+' 个月',fundingVerdict(q)+'<p>'+names6(route(e.ids).pts)+'</p>'+
  row6('工程造价',money6(q.cost))+row6('可用资金（含到账款）',money6(q.available))+
  (e.project==='gm'?row6('其中深圳段造价',money6(gmBudget(route(e.ids).pts,Object.values(e.newStops)).remote)):'')+
  row6('本项目累计到账',money6(q.c?issued6(q.c):0))+row6('本期开工即拨',money6(q.first))+
  (q.first>q.usable?row6('其中本期可用',money6(q.usable)):'')+
  row6('自筹缺口',money6(q.gap))+row6('全项目预计尾款（暂不可用）',money6(q.tail))+
  '<p>'+(q.part?'核准新增 '+money6(q.part.amount)+'，超支自筹。':'自筹工程，本段无专项补助。')+' 开工即扣造价，完工后自动载客。</p>'+
- bankButtons()+'<hr>'+btn6('startWork',q.conflict?'请等待关联区段通车':q.gap?'尚有资金缺口':'确认开工',true))
+ bankButtons(q)+'<hr>'+btn6('startWork',q.conflict?'请等待关联区段通车':q.gap?'尚有资金缺口':'确认开工',true))
  bindBank(()=>preview6(e))
  $('startWork').disabled=q.conflict||q.gap>0
  $('startWork').onclick=()=>{

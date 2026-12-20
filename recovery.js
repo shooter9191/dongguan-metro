@@ -18,13 +18,27 @@ function applyRelief(){
  S.city.rating=Math.max(0,S.city.rating-RESCUE.rating)
  save();update();return true
 }
-function pressurePanel(){
+function loanPreview(amount){
+ const h=S.last,operating=h?h.profit+h.interest:0
+ const interest=loanCost(S.era.debt+amount,operating)
+ return {operating,interest,risky:interest>Math.max(0,operating)}
+}
+const fundingAmount=q=>Math.ceil(Math.max(0,q.gap-1e-8)/FIN.loanStep)*FIN.loanStep
+function fundingVerdict(q){
+ const amount=fundingAmount(q),{interest,operating,risky}=loanPreview(amount)
+ const headline=amount?'需贷款 '+money6(amount)+'，借后月息 '+fmtCash(interest):'无需贷款，开工后预计剩 '+money6(q.available+q.usable-q.cost)
+ const excess=S.era.debt+amount>FIN.credit
+ return '<div id="fundingVerdict" class="'+(excess||risky?'tip':'dash6')+'"><b>'+headline+'</b>'+
+ (amount||interest?'<div>'+(S.last?'上月息前经营结余 '+fmtCash(operating):'暂无上月数据，按零结余估算')+(risky?'，月息高于结余。':'')+'</div>':'')+
+ (excess?'<b>超出授信额度，请缩短本期线路。</b>':'')+'</div>'
+}
+function pressurePanel(q){
  const e=S.era,h=S.last,operating=h?h.profit+h.interest:0
  const current=loanCost(e.debt,operating),next=loanCost(e.debt+FIN.loanStep,operating)
- return row6('上月息前经营净额',h?fmtCash(operating):'暂无月报')+
+ return (q?row6('现有月息估算',fmtCash(current)):row6('上月息前经营净额',h?fmtCash(operating):'暂无月报')+
  row6('现有月息估算',fmtCash(current))+
  (e.debt<FIN.credit?row6('再借 10 亿后月息',fmtCash(next)):'')+
- (current>Math.max(0,operating)||e.debt<FIN.credit&&next>Math.max(0,operating)?'<p class="tip">利息压力较大，按上月收入估算，经营结余不足以支付'+(current>Math.max(0,operating)?'现有':'新增贷款后的')+'月息。</p>':'')+
+ (current>Math.max(0,operating)||e.debt<FIN.credit&&next>Math.max(0,operating)?'<p class="tip">利息压力较大，按上月收入估算，经营结余不足以支付'+(current>Math.max(0,operating)?'现有':'新增贷款后的')+'月息。</p>':''))+
  (e.restructured?'<p>重组本金 '+money6(e.restructured)+'，利息最多收取息前经营结余的 40%。新借款按原利率计息。</p>':'')+
  (canRescue()?btn6('relief6','申请政府救助与债务重组',true):e.aidUntil>e.month?'<p>救助期至 '+date6(e.aidUntil-1)+'，新项目补助下调 10 个百分点。</p>':e.debt?'<small>可用资金为负且连续亏损 3 个月可申请政府救助。</small>':'')
 }
